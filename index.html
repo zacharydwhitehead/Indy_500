@@ -12,13 +12,18 @@
     .status { font-size: 0.75rem; padding: 4px 8px; border-radius: 99px; background: #14532d; color: #86efac; }
     .status.offline { background: #7f1d1d; color: #fca5a5; }
     main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    #login-screen { min-height: 100vh; display: flex; align-items: center; }
+    #login-screen .card { width: 100%; }
+    #login-error { color: #fca5a5; margin-top: 8px; }
+    [hidden] { display: none !important; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .header-actions button { width: auto; margin: 0; padding: 6px 10px; font-size: 0.75rem; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
     h2 { font-size: 1.1rem; margin-bottom: 10px; color: #fff; }
     h3 { font-size: 0.95rem; margin-bottom: 6px; color: #e2e8f0; }
     p, li { font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
-    .pin-banner { border-left: 4px solid var(--accent); background: #271a24; }
     input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.95rem; }
     button { background: var(--accent); border: none; font-weight: 600; cursor: pointer; margin-top: 12px; }
     button:active { opacity: 0.85; }
@@ -34,32 +39,38 @@
 </head>
 <body>
 
-<header>
-  <div><strong>🏁 INDY 500 CREW</strong><br><span id="sync-time" style="font-size:0.7rem;color:#94a3b8;">Syncing...</span></div>
-  <span id="net-status" class="status">Online</span>
+<main id="login-screen">
+  <div class="card">
+    <h2>Welcome to Indy 500 Crew</h2>
+    <p>Select your name and enter the 4-digit group PIN to continue.</p>
+    <form id="login-form">
+      <label for="crew-member">Who are you?</label>
+      <select id="crew-member" required>
+        <option value="">Loading crew...</option>
+      </select>
+      <label for="group-pin">4-Digit Group PIN</label>
+      <input id="group-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required>
+      <p id="login-error" role="alert" hidden></p>
+      <button type="submit" id="login-button">Continue</button>
+    </form>
+  </div>
+</main>
+
+<header id="app-header" hidden>
+  <div><strong>🏁 INDY 500 CREW</strong><br><span id="active-member" style="font-size:0.75rem;color:#94a3b8;"></span><br><span id="sync-time" style="font-size:0.7rem;color:#94a3b8;">Syncing...</span></div>
+  <div class="header-actions">
+    <span id="net-status" class="status">Online</span>
+    <button type="button" onclick="signOut()">Change person</button>
+  </div>
 </header>
 
-<main>
+<main id="app-screen" hidden>
   <!-- TAB 1: RACE DAY HUB -->
   <section id="tab-hub" class="tab-content active">
-    <div class="card pin-banner">
-      <h3>📍 Latest Group Pin-Drop</h3>
-      <p id="latest-pin" style="color:#fff;margin-top:6px;">No pins posted yet.</p>
-    </div>
-
-    <div class="card">
-      <h3>Post New Parking / Meetup Spot</h3>
-      <select id="pin-author"></select>
-      <input type="text" id="pin-note" placeholder="e.g., Parked Lot 1C, Row 4 by red flag">
-      <input type="password" id="pin-code" placeholder="4-Digit Group PIN">
-      <button onclick="submitPin()">Update Group Spot</button>
-    </div>
-
     <div class="card">
       <h3>🏎️ Track Day Quick Info</h3>
       <ul style="padding-left:18px;margin-top:6px;">
         <li><strong>Cooler Limit:</strong> 18" × 14" × 14" max (soft or hard-sided, no glass).</li>
-        <li><strong>Backup Meetup:</strong> Pagoda Plaza south steps at 4:30 PM if cell service drops.</li>
       </ul>
     </div>
   </section>
@@ -94,7 +105,6 @@
       <input type="text" id="exp-item" placeholder="Item (e.g., Cooler ice & water)">
       <input type="number" id="exp-amount" step="0.01" placeholder="Amount ($)">
       <select id="exp-payer"></select>
-      <input type="password" id="exp-code" placeholder="4-Digit Group PIN">
       <button onclick="submitExpense()">Add Expense</button>
     </div>
 
@@ -105,7 +115,7 @@
   </section>
 </main>
 
-<nav>
+<nav id="app-nav" hidden>
   <button class="active" onclick="switchTab('hub', this)">🏁 Hub</button>
   <button onclick="switchTab('schedule', this)">📅 Schedule</button>
   <button onclick="switchTab('crew', this)">👥 Crew</button>
@@ -113,8 +123,93 @@
 </nav>
 
 <script>
-  const API_BASE = "https://YOUR_RENDER_https://onrender.com";
+  const API_BASE = "https://YOUR-SERVICE-NAME.onrender.com";
   const CACHE_KEY = "indy500_trip_cache";
+  let groupPin = "";
+  let activeCrewMember = "";
+
+  function showLoginError(message) {
+    const errorEl = document.getElementById("login-error");
+    errorEl.textContent = message;
+    errorEl.hidden = !message;
+  }
+
+  async function loadCrewOptions() {
+    const select = document.getElementById("crew-member");
+    try {
+      const res = await fetch(`${API_BASE}/api/crew`);
+      if (!res.ok) throw new Error("Could not load crew");
+      const { crew } = await res.json();
+      select.replaceChildren(new Option("Select your name", ""));
+      crew.forEach(name => select.add(new Option(name, name)));
+      if (!crew.length) showLoginError("No crew members were found.");
+    } catch (error) {
+      select.replaceChildren(new Option("Crew list unavailable", ""));
+      showLoginError("Could not load the crew list. Check the backend connection and try again.");
+    }
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    const crewMember = document.getElementById("crew-member").value;
+    const pin = document.getElementById("group-pin").value;
+    const button = document.getElementById("login-button");
+    showLoginError("");
+
+    if (!crewMember) {
+      showLoginError("Select your name from the crew list.");
+      return;
+    }
+    if (!/^\d{4}$/.test(pin)) {
+      showLoginError("Enter the 4-digit group PIN.");
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      const res = await fetch(`${API_BASE}/api/verify-pin`, {
+        method: "POST",
+        headers: { "X-Group-Pin": pin }
+      });
+      if (res.status === 401) {
+        showLoginError("That PIN is incorrect.");
+        return;
+      }
+      if (!res.ok) throw new Error("Could not verify PIN");
+
+      groupPin = pin;
+      activeCrewMember = crewMember;
+      document.getElementById("active-member").textContent = `Signed in as ${activeCrewMember}`;
+      document.getElementById("login-screen").hidden = true;
+      document.getElementById("app-header").hidden = false;
+      document.getElementById("app-screen").hidden = false;
+      document.getElementById("app-nav").hidden = false;
+      document.getElementById("group-pin").value = "";
+      loadTripData();
+    } catch (error) {
+      showLoginError("Could not reach the backend to verify the PIN. Try again.");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function signOut() {
+    groupPin = "";
+    activeCrewMember = "";
+    localStorage.removeItem(CACHE_KEY);
+    document.getElementById("login-form").reset();
+    showLoginError("");
+    document.getElementById("login-screen").hidden = false;
+    document.getElementById("app-header").hidden = true;
+    document.getElementById("app-screen").hidden = true;
+    document.getElementById("app-nav").hidden = true;
+    document.getElementById("active-member").textContent = "";
+    document.getElementById("sync-time").textContent = "Syncing...";
+    document.querySelectorAll(".tab-content").forEach(tab => tab.classList.remove("active"));
+    document.getElementById("tab-hub").classList.add("active");
+    document.querySelectorAll("#app-nav button").forEach(button => button.classList.remove("active"));
+    document.querySelector("#app-nav button").classList.add("active");
+  }
 
   function switchTab(tabId, btn) {
     document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
@@ -126,14 +221,9 @@
   function renderData(data) {
     // Populate dropdowns
     const options = data.friends.map(f => `<option value="${f.name}">${f.name}</option>`).join("");
-    document.getElementById("pin-author").innerHTML = options;
-    document.getElementById("exp-payer").innerHTML = options;
-
-    // Latest Pin
-    if (data.pins && data.pins.length > 0) {
-      const p = data.pins[0];
-      document.getElementById("latest-pin").innerHTML = `<strong>${p.author}:</strong> ${p.note}`;
-    }
+    const payerSelect = document.getElementById("exp-payer");
+    payerSelect.innerHTML = options;
+    payerSelect.value = activeCrewMember;
 
     // Schedule
     document.getElementById("schedule-list").innerHTML = data.schedule.map(s => `
@@ -150,10 +240,9 @@
       <div class="card">
         <div class="row" style="border:none;padding:0;">
           <strong>${f.name}</strong>
-          <span class="badge">${f.arrival_day}</span>
         </div>
         <p style="margin-top:6px;">🎟️ ${f.seat_info || "Seat TBD"}</p>
-        <p>🚗 ${f.carpool_group || "Carpool TBD"} ${f.phone ? `• <a href="tel:${f.phone}" style="color:#60a5fa;">Call</a>` : ""}</p>
+        <p>${f.phone ? `📞 <a href="tel:${f.phone}" style="color:#60a5fa;">${f.phone}</a>` : ""}</p>
       </div>
     `).join("");
 
@@ -178,7 +267,14 @@
   async function loadTripData() {
     const statusEl = document.getElementById("net-status");
     try {
-      const res = await fetch(`${API_BASE}/api/trip-data`);
+      const res = await fetch(`${API_BASE}/api/trip-data`, {
+        headers: { "X-Group-Pin": groupPin }
+      });
+      if (res.status === 401) {
+        signOut();
+        showLoginError("Your PIN was rejected. Please sign in again.");
+        return;
+      }
       if (!res.ok) throw new Error("Network error");
       const data = await res.json();
       localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp: new Date().toLocaleTimeString(), data }));
@@ -198,37 +294,33 @@
     }
   }
 
-  async function submitPin() {
-    const author = document.getElementById("pin-author").value;
-    const note = document.getElementById("pin-note").value;
-    const pin = document.getElementById("pin-code").value;
-    if (!note) return alert("Enter a note first.");
-
-    const res = await fetch(`${API_BASE}/api/pins`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Group-Pin": pin },
-      body: JSON.stringify({ author, note })
-    });
-    if (res.status === 401) return alert("Wrong Group PIN!");
-    document.getElementById("pin-note").value = "";
-    loadTripData();
-  }
-
   async function submitExpense() {
     const item = document.getElementById("exp-item").value;
     const amount = parseFloat(document.getElementById("exp-amount").value);
     const paid_by = document.getElementById("exp-payer").value;
-    const pin = document.getElementById("exp-code").value;
     if (!item || isNaN(amount)) return alert("Enter item and valid amount.");
-    const res = await fetch(`${API_BASE}/api/expenses`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Group-Pin": pin },
-      body: JSON.stringify({ item, amount, paid_by })
-    });
-    if (res.status === 401) return alert("Wrong Group PIN!");
-    document.getElementById("exp-item").value = "";
-    document.getElementById("exp-amount").value = "";
-    loadTripData();
-}
+    try {
+      const res = await fetch(`${API_BASE}/api/expenses`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Group-Pin": groupPin },
+        body: JSON.stringify({ item, amount, paid_by })
+      });
+      if (res.status === 401) {
+        signOut();
+        showLoginError("Your PIN was rejected. Please sign in again.");
+        return;
+      }
+      if (!res.ok) throw new Error("Could not add expense");
+      document.getElementById("exp-item").value = "";
+      document.getElementById("exp-amount").value = "";
+      await loadTripData();
+    } catch (error) {
+      alert("Could not add the expense. Please try again.");
+    }
+  }
 
-loadTripData();
+  document.getElementById("login-form").addEventListener("submit", signIn);
+  loadCrewOptions();
+</script>
+</body>
+</html>

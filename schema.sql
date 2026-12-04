@@ -11,7 +11,7 @@ CREATE TABLE friends (
     seat_info VARCHAR(100) -- e.g., "NW Vista, Sec 12, Row T, Seat 4"
 );
 
--- 2. Weekend Schedule & Meetup Times
+-- 2. Weekend Schedule
 CREATE TABLE schedule (
     id SERIAL PRIMARY KEY,
     day VARCHAR(20) NOT NULL,      -- e.g., "Friday (Carb Day)", "Sunday (Race Day)"
@@ -28,14 +28,6 @@ CREATE TABLE expenses (
     amount NUMERIC(10, 2) NOT NULL,
     paid_by VARCHAR(50) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- 4. Live Meetup / Parking Pin-Drops
-CREATE TABLE pins (
-    id SERIAL PRIMARY KEY,
-    author VARCHAR(50) NOT NULL,
-    note TEXT NOT NULL,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Seed starter data

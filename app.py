@@ -76,8 +76,27 @@ def calculate_settlements(friends, expenses):
 def health_check():
     return {"status": "Indy 500 Backend is running"}
 
+@app.route("/api/crew", methods=["GET"])
+def get_crew():
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT name FROM friends ORDER BY name;")
+    crew = cur.fetchall()
+    cur.close()
+    conn.close()
+    return jsonify({"crew": [friend["name"] for friend in crew]})
+
+@app.route("/api/verify-pin", methods=["POST"])
+def verify_pin():
+    if not check_pin(request):
+        return jsonify({"error": "Invalid Group PIN"}), 401
+    return jsonify({"valid": True})
+
 @app.route("/api/trip-data", methods=["GET"])
 def get_trip_data():
+    if not check_pin(request):
+        return jsonify({"error": "Invalid Group PIN"}), 401
+
     conn = get_db()
     cur = conn.cursor()
     
@@ -89,9 +108,6 @@ def get_trip_data():
     
     cur.execute("SELECT * FROM expenses ORDER BY created_at DESC;")
     expenses = cur.fetchall()
-    
-    cur.execute("SELECT * FROM pins ORDER BY updated_at DESC LIMIT 5;")
-    pins = cur.fetchall()
     
     cur.close()
     conn.close()
@@ -106,7 +122,6 @@ def get_trip_data():
         "friends": friends,
         "schedule": schedule,
         "expenses": expenses,
-        "pins": pins,
         "split": split_summary
     })
 
@@ -127,23 +142,6 @@ def add_expense():
     conn.close()
     new_item["amount"] = float(new_item["amount"])
     return jsonify(new_item), 201
-
-@app.route("/api/pins", methods=["POST"])
-def add_pin():
-    if not check_pin(request):
-        return jsonify({"error": "Invalid Group PIN"}), 401
-    data = request.json
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO pins (author, note) VALUES (%s, %s) RETURNING *;",
-        (data["author"], data["note"])
-    )
-    new_pin = cur.fetchone()
-    conn.commit()
-    cur.close()
-    conn.close()
-    return jsonify(new_pin), 201
 
 if __name__ == "__main__":
     app.run(debug=True)
