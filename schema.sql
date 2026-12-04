@@ -3,7 +3,7 @@ CREATE TABLE friends (
     id SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
     phone VARCHAR(20),
-    first_year_attended YEAR,
+    first_year_attended INTEGER, -- first year attended the Indy 500
     tenure INT, -- number of years attended
     attended_last_year BOOLEAN DEFAULT TRUE,
     favorite_driver VARCHAR(50),
