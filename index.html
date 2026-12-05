@@ -16,6 +16,11 @@
     #login-screen .card { width: 100%; }
     #login-error { color: #fca5a5; margin-top: 8px; }
     [hidden] { display: none !important; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo { display: block; width: 112px; height: auto; flex: 0 0 auto; }
+    .login-brand { margin-bottom: 16px; }
+    .login-brand .brand-logo { width: 132px; }
+    .brand-title { color: var(--text); font-size: 1rem; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
     .header-actions button { width: auto; margin: 0; padding: 6px 10px; font-size: 0.75rem; }
     .tab-content { display: none; }
@@ -41,7 +46,10 @@
 
 <main id="login-screen">
   <div class="card">
-    <h2>Welcome to Indy 500 Crew</h2>
+    <div class="brand login-brand">
+      <img class="brand-logo" src="2027_INDY500_LOGO.png" alt="2027 Indianapolis 500 logo">
+      <h2>Indy 500 Crew</h2>
+    </div>
     <p>Select your name and enter the 4-digit group PIN to continue.</p>
     <form id="login-form">
       <label for="crew-member">Who are you?</label>
@@ -57,7 +65,14 @@
 </main>
 
 <header id="app-header" hidden>
-  <div><strong>🏁 INDY 500 CREW</strong><br><span id="active-member" style="font-size:0.75rem;color:#94a3b8;"></span><br><span id="sync-time" style="font-size:0.7rem;color:#94a3b8;">Syncing...</span></div>
+  <div class="brand">
+    <img class="brand-logo" src="2027_INDY500_LOGO.png" alt="2027 Indianapolis 500 logo">
+    <div>
+      <strong class="brand-title">INDY 500 CREW</strong><br>
+      <span id="active-member" style="font-size:0.75rem;color:#94a3b8;"></span><br>
+      <span id="sync-time" style="font-size:0.7rem;color:#94a3b8;">Syncing...</span>
+    </div>
+  </div>
   <div class="header-actions">
     <span id="net-status" class="status">Online</span>
     <button type="button" onclick="signOut()">Change person</button>
@@ -81,9 +96,9 @@
     <div id="schedule-list"></div>
   </section>
 
-  <!-- TAB 3: CREW & SEATS -->
+  <!-- TAB 3: CREW  -->
   <section id="tab-crew" class="tab-content">
-    <h2>Crew Roster & Seats (10)</h2>
+    <h2>2027 Crew</h2>
     <div id="crew-list"></div>
   </section>
 
@@ -241,8 +256,6 @@
         <div class="row" style="border:none;padding:0;">
           <strong>${f.name}</strong>
         </div>
-        <p style="margin-top:6px;">🎟️ ${f.seat_info || "Seat TBD"}</p>
-        <p>${f.phone ? `📞 <a href="tel:${f.phone}" style="color:#60a5fa;">${f.phone}</a>` : ""}</p>
       </div>
     `).join("");
 
