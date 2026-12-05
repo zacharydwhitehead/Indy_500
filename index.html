@@ -145,13 +145,7 @@
 
   function renderData(data) {
     const options = data.friends.map(f => `<option value="${f.name}">${f.name}</option>`).join("");
-    document.getElementById("pin-author").innerHTML = options;
     document.getElementById("exp-payer").innerHTML = options;
-
-    if (data.pins && data.pins.length > 0) {
-      const p = data.pins[0];
-      document.getElementById("latest-pin").innerHTML = `<strong>${p.author}:</strong> ${p.note}`;
-    }
 
     document.getElementById("schedule-list").innerHTML = data.schedule.map(s => `
       <div class="card">
