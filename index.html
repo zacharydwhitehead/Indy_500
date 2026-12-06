@@ -15,10 +15,10 @@
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
+    .highlight-card { border-left: 4px solid var(--accent); background: #271a24; }
     h2 { font-size: 1.1rem; margin-bottom: 10px; color: #fff; }
     h3 { font-size: 0.95rem; margin-bottom: 6px; color: #e2e8f0; }
     p, li { font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
-    .pin-banner { border-left: 4px solid var(--accent); background: #271a24; }
     input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 0.95rem; }
     button { background: var(--accent); border: none; font-weight: 600; cursor: pointer; margin-top: 12px; }
     button:active { opacity: 0.85; }
@@ -27,43 +27,74 @@
     .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; }
     .row:last-child { border-bottom: none; }
     .pos { color: var(--green); font-weight: 600; }
+    .neg { color: #f87171; font-weight: 600; }
     nav { position: fixed; bottom: 0; left: 0; right: 0; background: #020617; display: flex; border-top: 1px solid #334155; }
     nav button { margin: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 14px 4px; font-size: 0.85rem; }
     nav button.active { color: #fff; border-top: 2px solid var(--accent); }
     .badge { font-size: 0.75rem; background: #334155; padding: 2px 6px; border-radius: 4px; color: #e2e8f0; }
+    .user-badge { cursor: pointer; background: #334155; border: 1px solid #475569; }
   </style>
 </head>
 <body>
 
 <header>
-    <img src="2027_INDY500_LOGO.png" alt="2027 Indianapolis 500 logo" style="height:32px; justify-content:center"> 
-  <div><strong>2027 INDY 500</strong><br><span id="sync-time" style="font-size:0.7rem;color:#94a3b8;">Locked</span></div>
+  <div>
+    <strong>🏁 INDY 500 CREW</strong>
+    <span id="current-user-badge" class="badge user-badge" style="display:none; margin-left:6px;" onclick="switchUser()" title="Tap to switch user"></span>
+    <br><span id="sync-time" style="font-size:0.7rem;color:#94a3b8;">Locked</span>
+  </div>
   <span id="net-status" class="status">Online</span>
 </header>
 
-<!-- FULL-SCREEN PIN GATE (Visible until PIN is verified) -->
+<!-- FULL-SCREEN ACCESS GATE -->
 <div id="pin-gate" style="max-width:400px; margin:60px auto; padding:16px;">
   <div class="card" style="text-align:center;">
-    <div style="justify-content:center;">
-    <img src="2027_INDY500_LOGO.png" alt="2027 Indianapolis 500 logo"> 
-  </div>
-    <h2>2027 Indy 500</h2>
-    <p>Group PIN</p>
-    <div class="pin-container" id="pin-group">
-      <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
-      <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*">
-      <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*">
-      <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*">
+    <h2>🏁 Indy 500 Crew Access</h2>
+
+    <!-- Step 1: 4-Digit PIN -->
+    <div id="pin-step">
+      <p>Enter the 4-digit group PIN to view trip details.</p>
+      <div class="pin-container" id="pin-group">
+        <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+        <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*">
+        <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*">
+        <input type="text" class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*">
+      </div>
+      <p id="pin-status-msg" style="font-weight:600; min-height:20px; color:#f8fafc;"></p>
     </div>
-    <p id="pin-status-msg" style="font-weight:600; min-height:20px; color:#f8fafc;"></p>
+
+    <!-- Step 2: Choose Crew Member Name -->
+    
+      <p style="color:#86efac; font-weight:600; margin-bottom:10px;">✅ PIN Verified! Who are you?</p>
+      <select id="user-select"></select>
+      Enter Crew Hub</button>
+    </div>
   </div>
 </div>
 
-<!-- PROTECTED APP CONTENT (Hidden until unlocked) -->
+<!-- PROTECTED APP CONTENT -->
 <main id="app-main" style="display:none;">
   <!-- TAB 1: RACE DAY HUB -->
   <section id="tab-hub" class="tab-content active">
-<!-- NEED TO ADD CONTENT HERE -->
+    <div class="card highlight-card">
+      <h3>📍 Latest Group Pin-Drop</h3>
+      <p id="latest-pin" style="color:#fff;margin-top:6px;">No pins posted yet.</p>
+    </div>
+
+    <div class="card">
+      <h3>Post New Parking / Meetup Spot</h3>
+      <select id="pin-author"></select>
+      <input type="text" id="pin-note" placeholder="e.g., Parked Lot 1C, Row 4 by red flag">
+      <button onclick="submitPin()">Update Group Spot</button>
+    </div>
+
+    <div class="card">
+      <h3>🏎️ Track Day Quick Info</h3>
+      <ul style="padding-left:18px;margin-top:6px;">
+        <li><strong>Cooler Limit:</strong> 18" × 14" × 14" max (soft or hard-sided, no glass).</li>
+        <li><strong>Backup Meetup:</strong> Pagoda Plaza south steps at 4:30 PM if cell service drops.</li>
+      </ul>
+    </div>
   </section>
 
   <!-- TAB 2: SCHEDULE -->
@@ -74,12 +105,15 @@
 
   <!-- TAB 3: CREW & SEATS -->
   <section id="tab-crew" class="tab-content">
-    <h2>Crew Roster & Seats (10)</h2>
+    <div id="my-seat-card"></div>
+    <h2>Full Crew Roster (10)</h2>
     <div id="crew-list"></div>
   </section>
 
   <!-- TAB 4: EXPENSES & SPLIT -->
   <section id="tab-expenses" class="tab-content">
+    <div class="card highlight-card" id="my-balance-card"></div>
+
     <div class="card">
       <h2>Group Tab Summary</h2>
       <div class="row"><span>Total Spent</span><strong id="exp-total">$0.00</strong></div>
@@ -87,7 +121,7 @@
     </div>
 
     <div class="card">
-      <h3>💸 Who Owes Whom (Settle Up)</h3>
+      <h3>💸 All Crew Settlements</h3>
       <div id="settlement-list" style="margin-top:6px;"></div>
     </div>
 
@@ -106,7 +140,7 @@
   </section>
 </main>
 
-<!-- PROTECTED BOTTOM NAVIGATION (Hidden until unlocked) -->
+<!-- PROTECTED BOTTOM NAVIGATION -->
 <nav id="app-nav" style="display:none;">
   <button class="active" onclick="switchTab('hub', this)">🏁 Hub</button>
   <button onclick="switchTab('schedule', this)">📅 Schedule</button>
@@ -118,7 +152,9 @@
   const API_BASE = "https://indy-500.onrender.com";
   const CACHE_KEY = "indy500_trip_cache";
   const PIN_STORAGE_KEY = "indy500_group_pin";
+  const USER_STORAGE_KEY = "indy500_current_user";
   const pinInputs = document.querySelectorAll("#pin-group .pin-box");
+  let cachedTripData = null;
 
   function switchTab(tabId, btn) {
     document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
@@ -127,17 +163,58 @@
     btn.classList.add("active");
   }
 
+  function showIdentityStep(friends) {
+    document.getElementById("pin-gate").style.display = "block";
+    document.getElementById("pin-step").style.display = "none";
+    document.getElementById("app-main").style.display = "none";
+    document.getElementById("app-nav").style.display = "none";
+
+    const select = document.getElementById("user-select");
+    select.innerHTML = `<option value="" disabled selected>Select your name...</option>` +
+      friends.map(f => `<option value="${f.name}">${f.name}</option>`).join("");
+    document.getElementById("identity-step").style.display = "block";
+  }
+
+  function confirmIdentity() {
+    const chosenName = document.getElementById("user-select").value;
+    if (!chosenName) return alert("Please pick your name from the list.");
+
+    localStorage.setItem(USER_STORAGE_KEY, chosenName);
+    unlockAppUI();
+    if (cachedTripData) renderData(cachedTripData);
+  }
+
+  function switchUser() {
+    localStorage.removeItem(USER_STORAGE_KEY);
+    if (cachedTripData && cachedTripData.friends) {
+      showIdentityStep(cachedTripData.friends);
+    } else {
+      loadTripData();
+    }
+  }
+
   function unlockAppUI() {
     document.getElementById("pin-gate").style.display = "none";
     document.getElementById("app-main").style.display = "block";
     document.getElementById("app-nav").style.display = "flex";
+
+    const currentUser = localStorage.getItem(USER_STORAGE_KEY);
+    const badge = document.getElementById("current-user-badge");
+    if (currentUser && badge) {
+      badge.textContent = `👤 ${currentUser} ▾`;
+      badge.style.display = "inline-block";
+    }
   }
 
   function lockAppUI(msg = "") {
     localStorage.removeItem(PIN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
     document.getElementById("pin-gate").style.display = "block";
+    document.getElementById("pin-step").style.display = "block";
+    document.getElementById("identity-step").style.display = "none";
     document.getElementById("app-main").style.display = "none";
     document.getElementById("app-nav").style.display = "none";
+    document.getElementById("current-user-badge").style.display = "none";
     document.getElementById("sync-time").textContent = "Locked";
     document.getElementById("pin-status-msg").textContent = msg;
     pinInputs.forEach(i => i.value = "");
@@ -145,43 +222,115 @@
   }
 
   function renderData(data) {
-    const options = data.friends.map(f => `<option value="${f.name}">${f.name}</option>`).join("");
-    document.getElementById("exp-payer").innerHTML = options;
+    const setHTML = (id, html) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+      else console.warn(`Missing HTML element with id="${id}"`);
+    };
 
-    document.getElementById("schedule-list").innerHTML = data.schedule.map(s => `
+    const currentUser = localStorage.getItem(USER_STORAGE_KEY);
+    const friends = data.friends || [];
+
+    // Populate dropdowns with current user pre-selected
+    const options = friends.map(f =>
+      `<option value="${f.name}" ${f.name === currentUser ? "selected" : ""}>${f.name}</option>`
+    ).join("");
+    setHTML("pin-author", options);
+    setHTML("exp-payer", options);
+
+    // Latest Pin
+    if (data.pins && data.pins.length > 0) {
+      const p = data.pins[0];
+      setHTML("latest-pin", `<strong>${p.author}:</strong> ${p.note}`);
+    }
+
+    // Schedule
+    setHTML("schedule-list", (data.schedule || []).map(s => `
       <div class="card">
         <span class="badge">${s.day} • ${s.event_time}</span>
         <h3 style="margin-top:6px;">${s.title}</h3>
         <p><strong>Location:</strong> ${s.location || "IMS"}</p>
         <p>${s.notes || ""}</p>
       </div>
-    `).join("");
+    `).join(""));
 
-    document.getElementById("crew-list").innerHTML = data.friends.map(f => `
-      <div class="card">
+    // Highlight current user's seat & carpool at top of Crew tab
+    const myInfo = friends.find(f => f.name === currentUser);
+    if (myInfo) {
+      setHTML("my-seat-card", `
+        <div class="card highlight-card">
+          <div class="row" style="border:none;padding:0;">
+            <h3>🎟️ My Seat & Carpool (${myInfo.name})</h3>
+            <span class="badge">${myInfo.arrival_day}</span>
+          </div>
+          <p style="color:#fff;margin-top:6px;"><strong>Seat:</strong> ${myInfo.seat_info || "Seat TBD"}</p>
+          <p style="color:#fff;"><strong>Carpool:</strong> ${myInfo.carpool_group || "Carpool TBD"}</p>
+        </div>
+      `);
+    } else {
+      setHTML("my-seat-card", "");
+    }
+
+    // Full Crew List
+    setHTML("crew-list", friends.map(f => `
+      <div class="card" style="${f.name === currentUser ? "border-color: var(--accent);" : ""}">
         <div class="row" style="border:none;padding:0;">
-          <strong>${f.name}</strong>
+          <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
           <span class="badge">${f.arrival_day}</span>
         </div>
         <p style="margin-top:6px;">🎟️ ${f.seat_info || "Seat TBD"}</p>
         <p>🚗 ${f.carpool_group || "Carpool TBD"} ${f.phone ? `• <a href="tel:${f.phone}" style="color:#60a5fa;">Call</a>` : ""}</p>
       </div>
-    `).join("");
+    `).join(""));
 
-    document.getElementById("exp-total").textContent = `$${data.split.total.toFixed(2)}`;
-    document.getElementById("exp-share").textContent = `$${data.split.per_person.toFixed(2)}`;
+    // Split Summary & Personal Balance Highlight
+    if (data.split) {
+      const totalEl = document.getElementById("exp-total");
+      const shareEl = document.getElementById("exp-share");
+      if (totalEl) totalEl.textContent = `$${data.split.total.toFixed(2)}`;
+      if (shareEl) shareEl.textContent = `$${data.split.per_person.toFixed(2)}`;
 
-    const settles = data.split.settlements;
-    document.getElementById("settlement-list").innerHTML = settles.length
-      ? settles.map(s => `<div class="row"><span><strong>${s.from}</strong> pays <strong>${s.to}</strong></span><span class="pos">$${s.amount.toFixed(2)}</span></div>`).join("")
-      : "<p>Everyone is settled up!</p>";
+      const settles = data.split.settlements || [];
+      const myBal = (data.split.balances || []).find(b => b.name === currentUser);
 
-    document.getElementById("expense-list").innerHTML = data.expenses.map(e => `
+      if (myBal) {
+        const myOwed = settles.filter(s => s.from === currentUser);
+        const owedToMe = settles.filter(s => s.to === currentUser);
+        let actionHTML = `<p style="color:#86efac;margin-top:6px;">✅ You are all settled up!</p>`;
+
+        if (myOwed.length) {
+          actionHTML = myOwed.map(s =>
+            `<p class="neg" style="margin-top:6px;">👉 You pay <strong>${s.to}</strong> $${s.amount.toFixed(2)}</p>`
+          ).join("");
+        } else if (owedToMe.length) {
+          actionHTML = owedToMe.map(s =>
+            `<p class="pos" style="margin-top:6px;">💵 <strong>${s.from}</strong> pays you $${s.amount.toFixed(2)}</p>`
+          ).join("");
+        }
+
+        const netClass = myBal.net >= 0 ? "pos" : "neg";
+        const netLabel = myBal.net >= 0 ? `+$${myBal.net.toFixed(2)} (Owed to you)` : `-$${Math.abs(myBal.net).toFixed(2)} (You owe)`;
+
+        setHTML("my-balance-card", `
+          <h3>💳 My Personal Tab (${currentUser})</h3>
+          <div class="row"><span>You Paid</span><strong>$${myBal.paid.toFixed(2)}</strong></div>
+          <div class="row"><span>Net Balance</span><span class="${netClass}">${netLabel}</span></div>
+          ${actionHTML}
+        `);
+      }
+
+      setHTML("settlement-list", settles.length
+        ? settles.map(s => `<div class="row"><span><strong>${s.from}</strong> pays <strong>${s.to}</strong></span><span class="pos">$${s.amount.toFixed(2)}</span></div>`).join("")
+        : "<p>Everyone is settled up!</p>");
+    }
+
+    // Receipts
+    setHTML("expense-list", (data.expenses || []).map(e => `
       <div class="row">
         <div><strong>${e.item}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">Paid by ${e.paid_by}</span></div>
         <strong>$${e.amount.toFixed(2)}</strong>
       </div>
-    `).join("");
+    `).join(""));
   }
 
   async function loadTripData(pinOverride = null) {
@@ -190,7 +339,7 @@
 
     const statusEl = document.getElementById("net-status");
     const pinMsg = document.getElementById("pin-status-msg");
-        pinMsg.textContent = "Unlocking...";
+    pinMsg.textContent = "Unlocking...";
 
     try {
       const res = await fetch(`${API_BASE}/api/trip-data`, {
@@ -200,9 +349,10 @@
       if (res.status === 401) {
         return lockAppUI("❌ Wrong PIN — try again.");
       }
-      if (!res.ok) throw new Error("Network error");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = await res.json();
+      cachedTripData = data;
       localStorage.setItem(PIN_STORAGE_KEY, pin);
       localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp: new Date().toLocaleTimeString(), data }));
 
@@ -210,18 +360,31 @@
       statusEl.classList.remove("offline");
       document.getElementById("sync-time").textContent = "Synced " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
 
-      unlockAppUI();
-      renderData(data);
+      const savedUser = localStorage.getItem(USER_STORAGE_KEY);
+      if (savedUser) {
+        unlockAppUI();
+        renderData(data);
+      } else {
+        showIdentityStep(data.friends || []);
+      }
     } catch (err) {
+      console.error("Load error:", err);
       const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
       const cached = localStorage.getItem(CACHE_KEY);
       if (savedPin && cached) {
         const parsed = JSON.parse(cached);
+        cachedTripData = parsed.data;
         statusEl.textContent = "Offline Cache";
         statusEl.classList.add("offline");
         document.getElementById("sync-time").textContent = "Cached at " + parsed.timestamp;
-        unlockAppUI();
-        renderData(parsed.data);
+
+        const savedUser = localStorage.getItem(USER_STORAGE_KEY);
+        if (savedUser) {
+          unlockAppUI();
+          renderData(parsed.data);
+        } else {
+          showIdentityStep(parsed.data.friends || []);
+        }
       } else {
         pinMsg.textContent = "⚠️ Cannot reach server to verify PIN.";
       }
