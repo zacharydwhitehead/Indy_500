@@ -143,5 +143,41 @@ def add_expense():
     new_item["amount"] = float(new_item["amount"])
     return jsonify(new_item), 201
 
+@app.route("/api/expenses/<int:expense_id>", methods=["DELETE"])
+def delete_expense(expense_id):
+    if not check_pin(request):
+        return jsonify({"error": "Invalid Group PIN"}), 401
+        
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM expenses WHERE id = %s;", (expense_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"deleted": expense_id}), 200
+
+@app.route("/api/expenses/<int:expense_id>", methods=["PUT"])
+def update_expense(expense_id):
+    if not check_pin(request):
+        return jsonify({"error": "Invalid Group PIN"}), 401
+        
+    data = request.json
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE expenses SET item = %s, amount = %s, paid_by = %s WHERE id = %s RETURNING *;",
+        (data["item"], data["amount"], data["paid_by"], expense_id)
+    )
+    updated_item = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    
+    if not updated_item:
+        return jsonify({"error": "Expense not found"}), 404
+        
+    updated_item["amount"] = float(updated_item["amount"])
+    return jsonify(updated_item), 200
+
 if __name__ == "__main__":
     app.run(debug=True)

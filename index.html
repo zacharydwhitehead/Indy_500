@@ -64,10 +64,10 @@
     </div>
 
     <!-- Step 2: Choose Crew Member Name -->
-    
+    <div id="identity-step" style="display:none;">
       <p style="color:#86efac; font-weight:600; margin-bottom:10px;">✅ PIN Verified! Who are you?</p>
-      <select id="user-select"></select>
-      Enter Crew Hub</button>
+      <select id="user-select" onchange="confirmIdentity()"></select>
+     <button onclick="confirmIdentity()">Enter Crew Hub</button>
     </div>
   </div>
 </div>
@@ -76,18 +76,6 @@
 <main id="app-main" style="display:none;">
   <!-- TAB 1: RACE DAY HUB -->
   <section id="tab-hub" class="tab-content active">
-    <div class="card highlight-card">
-      <h3>📍 Latest Group Pin-Drop</h3>
-      <p id="latest-pin" style="color:#fff;margin-top:6px;">No pins posted yet.</p>
-    </div>
-
-    <div class="card">
-      <h3>Post New Parking / Meetup Spot</h3>
-      <select id="pin-author"></select>
-      <input type="text" id="pin-note" placeholder="e.g., Parked Lot 1C, Row 4 by red flag">
-      <button onclick="submitPin()">Update Group Spot</button>
-    </div>
-
     <div class="card">
       <h3>🏎️ Track Day Quick Info</h3>
       <ul style="padding-left:18px;margin-top:6px;">
@@ -125,12 +113,13 @@
       <div id="settlement-list" style="margin-top:6px;"></div>
     </div>
 
-    <div class="card">
-      <h3>Log New Expense</h3>
+     <div class="card" id="expense-form-card">
+      <h3 id="exp-form-title">Log New Expense</h3>
       <input type="text" id="exp-item" placeholder="Item (e.g., Cooler ice & water)">
       <input type="number" id="exp-amount" step="0.01" placeholder="Amount ($)">
       <select id="exp-payer"></select>
-      <button onclick="submitExpense()">Add Expense</button>
+      <button id="exp-submit-btn" onclick="submitExpense()">Add Expense</button>
+      <button id="exp-cancel-btn" onclick="cancelEditExpense()" style="display:none; background:#334155;">Cancel Edit</button>
     </div>
 
     <div class="card">
@@ -155,6 +144,7 @@
   const USER_STORAGE_KEY = "indy500_current_user";
   const pinInputs = document.querySelectorAll("#pin-group .pin-box");
   let cachedTripData = null;
+  let editingExpenseId = null;
 
   function switchTab(tabId, btn) {
     document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
@@ -260,11 +250,11 @@
       setHTML("my-seat-card", `
         <div class="card highlight-card">
           <div class="row" style="border:none;padding:0;">
-            <h3>🎟️ My Seat & Carpool (${myInfo.name})</h3>
-            <span class="badge">${myInfo.arrival_day}</span>
+            <h3>My Info</h3>
+            <span class="badge">${myInfo.tenure}</span>
           </div>
-          <p style="color:#fff;margin-top:6px;"><strong>Seat:</strong> ${myInfo.seat_info || "Seat TBD"}</p>
-          <p style="color:#fff;"><strong>Carpool:</strong> ${myInfo.carpool_group || "Carpool TBD"}</p>
+          <p style="color:#fff;margin-top:6px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
+          <p style="color:#fff;"><strong>🛞 </strong> ${myInfo.favorite_team || "Team TBD"}</p>
         </div>
       `);
     } else {
@@ -276,11 +266,11 @@
       <div class="card" style="${f.name === currentUser ? "border-color: var(--accent);" : ""}">
         <div class="row" style="border:none;padding:0;">
           <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
-          <span class="badge">${f.arrival_day}</span>
+          <span class="badge">${f.tenure}</span>
         </div>
-        <p style="margin-top:6px;">🎟️ ${f.seat_info || "Seat TBD"}</p>
-        <p>🚗 ${f.carpool_group || "Carpool TBD"} ${f.phone ? `• <a href="tel:${f.phone}" style="color:#60a5fa;">Call</a>` : ""}</p>
-      </div>
+        <p>🏎️ ${f.favorite_driver || "Driver TBD"}</p>
+        <p style="margin-top:6px;">🛞 ${f.favorite_team || "Team TBD"}</p>
+        </div>
     `).join(""));
 
     // Split Summary & Personal Balance Highlight
@@ -324,13 +314,27 @@
         : "<p>Everyone is settled up!</p>");
     }
 
-    // Receipts
+    // Receipts with Edit and Delete buttons
     setHTML("expense-list", (data.expenses || []).map(e => `
       <div class="row">
-        <div><strong>${e.item}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">Paid by ${e.paid_by}</span></div>
-        <strong>$${e.amount.toFixed(2)}</strong>
+        <div>
+          <strong>${e.item}</strong><br>
+          <span style="font-size:0.75rem;color:#94a3b8;">Paid by ${e.paid_by}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <strong>$${e.amount.toFixed(2)}</strong>
+          <button onclick="startEditExpense(${e.id})" 
+                  style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">
+            ✏️
+          </button>
+          <button onclick="deleteExpense(${e.id}, '${e.item.replace(/'/g, "\\'")}')" 
+                  style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">
+            ×
+          </button>
+        </div>
       </div>
     `).join(""));
+
   }
 
   async function loadTripData(pinOverride = null) {
@@ -410,6 +414,31 @@
     loadTripData();
   }
 
+  function startEditExpense(id) {
+    if (!cachedTripData || !cachedTripData.expenses) return;
+    const exp = cachedTripData.expenses.find(e => e.id === id);
+    if (!exp) return;
+
+    editingExpenseId = id;
+    document.getElementById("exp-item").value = exp.item;
+    document.getElementById("exp-amount").value = exp.amount;
+    document.getElementById("exp-payer").value = exp.paid_by;
+
+    document.getElementById("exp-form-title").textContent = "✏️ Edit Expense";
+    document.getElementById("exp-submit-btn").textContent = "Save Changes";
+    document.getElementById("exp-cancel-btn").style.display = "block";
+    document.getElementById("expense-form-card").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function cancelEditExpense() {
+    editingExpenseId = null;
+    document.getElementById("exp-item").value = "";
+    document.getElementById("exp-amount").value = "";
+    document.getElementById("exp-form-title").textContent = "Log New Expense";
+    document.getElementById("exp-submit-btn").textContent = "Add Expense";
+    document.getElementById("exp-cancel-btn").style.display = "none";
+  }
+
   async function submitExpense() {
     const pin = localStorage.getItem(PIN_STORAGE_KEY);
     if (!pin) return lockAppUI("Session expired. Enter PIN.");
@@ -419,15 +448,33 @@
     const paid_by = document.getElementById("exp-payer").value;
     if (!item || isNaN(amount)) return alert("Enter an item and valid amount.");
 
-    const res = await fetch(`${API_BASE}/api/expenses`, {
-      method: "POST",
+    const isEditing = editingExpenseId !== null;
+    const url = isEditing ? `${API_BASE}/api/expenses/${editingExpenseId}` : `${API_BASE}/api/expenses`;
+    const method = isEditing ? "PUT" : "POST";
+
+    const res = await fetch(url, {
+      method: method,
       headers: { "Content-Type": "application/json", "X-Group-Pin": pin },
       body: JSON.stringify({ item, amount, paid_by })
     });
 
     if (res.status === 401) return lockAppUI("❌ Wrong PIN — try again.");
-    document.getElementById("exp-item").value = "";
-    document.getElementById("exp-amount").value = "";
+    cancelEditExpense();
+    loadTripData();
+  }
+
+async function deleteExpense(id, itemName) {
+    if (!confirm(`Delete "${itemName}" from expenses?`)) return;
+
+    const pin = localStorage.getItem(PIN_STORAGE_KEY);
+    if (!pin) return lockAppUI("Session expired. Enter PIN.");
+
+    const res = await fetch(`${API_BASE}/api/expenses/${id}`, {
+      method: "DELETE",
+      headers: { "X-Group-Pin": pin }
+    });
+
+    if (res.status === 401) return lockAppUI("❌ Wrong PIN — try again.");
     loadTripData();
   }
 
