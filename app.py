@@ -25,6 +25,7 @@ def send_verification_email(to_email, name, code):
         headers={
             "api-key": BREVO_API_KEY,
             "Content-Type": "application/json"
+            "Accept": "application/json"
         },
         json={
             "sender": {"name": "Indy 500 Crew Hub", "email": SENDER_EMAIL},
@@ -38,6 +39,7 @@ def send_verification_email(to_email, name, code):
         },
         timeout=10
     )
+    print("Brevo Status:", res.status_code, res.text)
     res.raise_for_status()
 
 def check_auth(req):
