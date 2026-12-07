@@ -188,3 +188,37 @@
         background: #334155; 
         border: 1px solid #475569; 
     }
+
+    /* Race Day Countdown Grid */
+    .countdown-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .cd-box {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 12px 4px;
+        text-align: center;
+    }
+
+    .cd-num {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #fff;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .cd-label {
+        display: block;
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        color: #94a3b8;
+        margin-top: 4px;
+        letter-spacing: 0.5px;
+    }
