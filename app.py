@@ -4,7 +4,7 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 import random
 import secrets
-import smtplib
+import requests
 from email.message import EmailMessage
 from datetime import datetime, timedelta
 from flask import Flask, request, jsonify
@@ -16,21 +16,29 @@ CORS(app, resources={r"/api/*": {"origins": "*"}}, allow_headers=["Content-Type"
 GMAIL_USER = os.environ.get("GMAIL_USER")
 GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 GROUP_PIN = os.environ.get("GROUP_PIN", "5000")
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY")
+SENDER_EMAIL = os.environ.get("GMAIL_USER")
 
 def send_verification_email(to_email, name, code):
-    msg = EmailMessage()
-    msg["Subject"] = f"Your Indy 500 Crew Hub Code: {code}"
-    msg["From"] = GMAIL_USER
-    msg["To"] = to_email
-    msg.set_content(
-        f"Hey {name},\n\n"
-        f"Your 4-digit verification code for the Indy 500 Crew Hub is: {code}\n\n"
-        f"This code expires in 15 minutes."
+    res = requests.post(
+        "https://brevo.com",
+        headers={
+            "api-key": BREVO_API_KEY,
+            "Content-Type": "application/json"
+        },
+        json={
+            "sender": {"name": "Indy 500 Crew Hub", "email": SENDER_EMAIL},
+            "to": [{"email": to_email, "name": name}],
+            "subject": f"Your Indy 500 Crew Hub Code: {code}",
+            "textContent": (
+                f"Hey {name},\n\n"
+                f"Your 4-digit verification code is: {code}\n\n"
+                f"This code expires in 15 minutes."
+            )
+        },
+        timeout=10
     )
-
-    with smtplib.SMTP_SSL("https://gmail.com", 465) as smtp:
-        smtp.login(GMAIL_USER, GMAIL_APP_PASSWORD)
-        smtp.send_message(msg)
+    res.raise_for_status()
 
 def check_auth(req):
     token = req.headers.get("X-Session-Token")
@@ -82,7 +90,12 @@ def request_pin():
     cur.close()
     conn.close()
 
-    send_verification_email(friend["email"], name, code)
+    try:
+        send_verification_email(friend["email"], name, code)
+    except Exception as e:
+        print(f"Email send error:", e)
+        return jsonify({"error": f"Email provider error: {str(e)}"}), 500
+
     return jsonify({"sent": True}), 200
 
 @app.route("/api/verify-pin", methods=["POST"])
