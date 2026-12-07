@@ -24,7 +24,7 @@ def send_verification_email(to_email, name, code):
         "https://brevo.com",
         headers={
             "api-key": BREVO_API_KEY,
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
             "Accept": "application/json"
         },
         json={
