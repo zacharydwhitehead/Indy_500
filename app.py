@@ -21,7 +21,7 @@ SENDER_EMAIL = os.environ.get("GMAIL_USER")
 
 def send_verification_email(to_email, name, code):
     res = requests.post(
-        "https://brevo.com",
+        "https://api.brevo.com/v3/smtp/email",
         headers={
             "api-key": BREVO_API_KEY,
             "Content-Type": "application/json",
