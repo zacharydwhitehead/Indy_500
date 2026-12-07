@@ -125,12 +125,6 @@ def get_db():
 def check_pin(req):
     return req.headers.get("X-Group-Pin") == GROUP_PIN
 
-@app.route("/api/verify-pin", methods=["POST"])
-def verify_pin():
-    if check_pin(request):
-        return jsonify({"valid": True}), 200
-    return jsonify({"valid": False, "error": "Invalid PIN"}), 401
-
 def calculate_settlements(friends, expenses):
     names = [f["name"] for f in friends]
     if not names:
