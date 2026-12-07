@@ -421,7 +421,7 @@ function startRaceCountdown() {
 
         const diff = targetDate - Date.now();
         if (diff <= 0) {
-            cdContainer.innerHTML = <div style="grid-column; span 4; padding 12px; color; #86efac; font-weight:700; font-size:1.1rem">🏎️ IT'S RACE WEEKEND!</div>
+            cdContainer.innerHTML = `<div style="grid-column: span 4; padding: 12px; color: #86efac; font-weight: 700; font-size: 1.1rem;">🏎️ IT'S RACE WEEKEND!</div>`;
             return;
         }
 
