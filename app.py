@@ -2,11 +2,119 @@ import os
 from decimal import Decimal
 import psycopg2
 from psycopg2.extras import RealDictCursor
+import random
+import secrets
+import smtplib
+from email.message import EmailMessage
+from datetime import datetime, timedelta
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/api/*": {"origins": "*"}}, allow_headers=["Content-Type", "X-Session-Token", "X-Group-Pin"])
+
+GMAIL_USER = os.environ.get("GMAIL_USER")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
+GROUP_PIN = os.environ.get("GROUP_PIN", "5000")
+
+def send_verification_email(to_email, name, code):
+    msg = EmailMessage()
+    msg["Subject"] = f"Your Indy 500 Crew Hub Code: {code}"
+    msg["From"] = GMAIL_USER
+    msg["To"] = to_email
+    msg.set_content(
+        f"Hey {name},\n\n"
+        f"Your 4-digit verification code for the Indy 500 Crew Hub is: {code}\n\n"
+        f"This code expires in 15 minutes."
+    )
+
+    with smtplib.SMTP_SSL("https://gmail.com", 465) as smtp:
+        smtp.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+        smtp.send_message(msg)
+
+def check_auth(req):
+    token = req.headers.get("X-Session-Token")
+    pin = req.headers.get("X-Group-Pin")
+    if pin and pin == GROUP_PIN:
+        return True
+    if not token:
+        return False
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id FROM friends WHERE session_token = %s;", (token,))
+    user = cur.fetchone()
+    cur.close()
+    conn.close()
+    return user is not None
+
+@app.route("/api/names", methods=["GET"])
+def get_names():
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT name FROM friends ORDER BY name;")
+    names = [row["name"] for row in cur.fetchall()]
+    cur.close()
+    conn.close()
+    return jsonify({"names": names}), 200
+
+@app.route("/api/request-pin", methods=["POST"])
+def request_pin():
+    name = request.json.get("name")
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id, email FROM friends WHERE name = %s;", (name,))
+    friend = cur.fetchone()
+
+    if not friend or not friend["email"]:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "No email address on file for that name."}), 404
+
+    code = f"{random.randint(1000, 9999)}"
+    expires = datetime.utcnow() + timedelta(minutes=15)
+
+    cur.execute(
+        "UPDATE friends SET login_pin = %s, pin_expires_at = %s WHERE id = %s;",
+        (code, expires, friend["id"])
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    send_verification_email(friend["email"], name, code)
+    return jsonify({"sent": True}), 200
+
+@app.route("/api/verify-pin", methods=["POST"])
+def verify_pin():
+    data = request.json
+    name = data.get("name")
+    pin = data.get("pin")
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT id, login_pin, pin_expires_at FROM friends WHERE name = %s;",
+        (name,)
+    )
+    friend = cur.fetchone()
+
+    if (not friend or friend["login_pin"] != pin or 
+            datetime.utcnow() > friend["pin_expires_at"]):
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Invalid or expired code."}), 401
+
+    token = secrets.token_hex(24)
+    cur.execute(
+        "UPDATE friends SET session_token = %s, login_pin = NULL WHERE id = %s;",
+        (token, friend["id"])
+    )
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    return jsonify({"token": token, "name": name}), 200
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 GROUP_PIN = os.environ.get("GROUP_PIN", "5000")
@@ -94,7 +202,7 @@ def get_crew():
 
 @app.route("/api/trip-data", methods=["GET"])
 def get_trip_data():
-    if not check_pin(request):
+    if not check_auth(request):
         return jsonify({"error": "Invalid or missing Group PIN"}), 401
 
     conn = get_db()
@@ -127,7 +235,7 @@ def get_trip_data():
 
 @app.route("/api/expenses", methods=["POST"])
 def add_expense():
-    if not check_pin(request):
+    if not check_auth(request):
         return jsonify({"error": "Invalid Group PIN"}), 401
     data = request.json
     conn = get_db()
@@ -145,7 +253,7 @@ def add_expense():
 
 @app.route("/api/expenses/<int:expense_id>", methods=["DELETE"])
 def delete_expense(expense_id):
-    if not check_pin(request):
+    if not check_auth(request):
         return jsonify({"error": "Invalid Group PIN"}), 401
         
     conn = get_db()
@@ -158,7 +266,7 @@ def delete_expense(expense_id):
 
 @app.route("/api/expenses/<int:expense_id>", methods=["PUT"])
 def update_expense(expense_id):
-    if not check_pin(request):
+    if not check_auth(request):
         return jsonify({"error": "Invalid Group PIN"}), 401
         
     data = request.json

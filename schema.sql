@@ -11,6 +11,13 @@ CREATE TABLE friends (
     seat_info VARCHAR(100) -- e.g., "NW Vista, Sec 12, Row T, Seat 4"
 );
 
+-- Adding login details to friends table
+ALTER TABLE friends 
+ADD COLUMN IF NOT EXISTS email VARCHAR(100),
+ADD COLUMN IF NOT EXISTS login_pin VARCHAR(4),
+ADD COLUMN IF NOT EXISTS pin_expires_at TIMESTAMP,
+ADD COLUMN IF NOT EXISTS session_token VARCHAR(64);
+
 -- 2. Weekend Schedule
 CREATE TABLE schedule (
     id SERIAL PRIMARY KEY,
@@ -56,3 +63,14 @@ INSERT INTO friends (name, phone, first_year_attended, tenure, attended_last_yea
 ('Franco Lanzino', '5079938156', 2021, 2, TRUE, 'Denis Hauger', 'Dale Coyne Racing'),
 ('Mark Hofstrom', '3868686921', 2020, 2, TRUE, 'Josef Newgarden', 'Team Penske'),
 ('Drew Calvert', '3174403014', 2021, 7, FALSE, 'Conor Daly', 'Dreyer and Reinbold Racing');
+
+UPDATE friends SET email = 'bensbacon@gmail.com' WHERE name = 'Ben Bacon';
+UPDATE friends SET email = 'benjaminmatthewwhitehead@gmail.com' WHERE name = 'Ben Whitehead';
+UPDATE friends SET email = 'drewlcalvert@gmail.com' WHERE name = 'Drew Calvert';
+UPDATE friends SET email = 'franco.lanzino@remodelhealth.com' WHERE name = 'Franco Lanzino';
+UPDATE friends SET email = 'jakehabig52@gmail.com' WHERE name = 'Jake Habig';
+UPDATE friends SET email = 'lukec@cultivatenyc.com' WHERE name = 'Luke Calvert';
+UPDATE friends SET email = 'mark.hofstrom@remodelhealth.com' WHERE name = 'Mark Hofstrom';
+UPDATE friends SET email = 'nwmiller1994@gmail.com' WHERE name = 'Nate Miller';
+UPDATE friends SET email = 'reid.zimmerman@remodelhealth.com' WHERE name = 'Reid Zimmerman';
+UPDATE friends SET email = 'zacharydwhitehead@gmail.com' WHERE name = 'Zach Whitehead';
