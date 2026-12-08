@@ -155,12 +155,13 @@ def get_db():
 def check_pin(req):
     return req.headers.get("X-Group-Pin") == GROUP_PIN
 
-def calculate_settlements(friends, expenses):
+def calculate_settlements(friends, expenses, payments):
     names = [f["name"] for f in friends]
     if not names:
         return {"total": 0.0, "per_person": 0.0, "balances": [], "settlements": []}
 
     paid_map = {name: Decimal("0.00") for name in names}
+    transfer_adj = {name: Decimal("0.00") for name in names}
     total = Decimal("0.00")
 
     for exp in expenses:
@@ -169,13 +170,20 @@ def calculate_settlements(friends, expenses):
         payer = exp["paid_by"]
         paid_map[payer] = paid_map.get(payer, Decimal("0.00")) + amt
 
+    for pmt in payments:
+        amt = Decimal(str(pmt["amount"]))
+        sender = pmt["from_person"]
+        receiver = pmt["to_person"]
+        transfer_adj[sender] = transfer_adj.get(sender, Decimal("0.00")) + amt
+        transfer_adj[receiver] = transfer_adj.get(receiver, Decimal("0.00")) - amt
+
     share = total / Decimal(len(paid_map))
     balances = []
     debtors = []
     creditors = []
 
     for person, paid in paid_map.items():
-        net = round(paid - share, 2)
+        net = round((paid + transfer_adj.get(person, Decimal("0.00"))) - share, 2)
         balances.append({"name": person, "paid": float(round(paid, 2)), "net": float(net)})
         if net < Decimal("-0.01"):
             debtors.append([person, -net])
@@ -244,6 +252,13 @@ def get_trip_data():
     cur.execute("SELECT * FROM packing_items ORDER BY created_at DESC;")
     packing_items = cur.fetchall()
 
+    cur.execute("SELECT * FROM payments ORDER BY created_at DESC;")
+    payments = cur.fetchall()
+    for p in payments:
+        p["amount"] = float(p["amount"])
+
+    split_summary = calculate_settlements(friends, expenses, payments)
+
     cur.close()
     conn.close()
 
@@ -251,14 +266,15 @@ def get_trip_data():
     for e in expenses:
         e["amount"] = float(e["amount"])
 
-    split_summary = calculate_settlements(friends, expenses)
+    split_summary = calculate_settlements(friends, expenses, payments)
     
     return jsonify({
         "friends": friends,
         "schedule": schedule,
         "expenses": expenses,
         "split": split_summary,
-        "packing_items": packing_items
+        "packing_items": packing_items,
+        "payments": payments
     })
 
 @app.route("/api/packing", methods=["POST"])
@@ -462,3 +478,57 @@ def delete_expense(expense_id):
 
 if __name__ == "__main__":
     app.run(debug=True)
+
+    @app.route("/api/payments", methods=["POST"])
+    def record_payment():
+        current_user = get_current_user(request)
+        if not current_user:
+            return jsonify({"error": "Unauthorized"}), 401
+
+        data = request.json
+        from_person = data["from"]
+        to_person = data["to"]
+        amount = Decimal(str(data["amount"]))
+
+        # Only the person receiving the money (or trip admin) can mark it paid
+        if current_user != to_person and current_user != ADMIN_NAME:
+            return jsonify({"error": "Only the recipient can mark this payment as received."}), 403
+
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO payments (from_person, to_person, amount) VALUES (%s, %s, %s) RETURNING *;",
+            (from_person, to_person, amount)
+        )
+        new_pmt = cur.fetchone()
+        conn.commit()
+        cur.close()
+        conn.close()
+        new_pmt["amount"] = float(new_pmt["amount"])
+        return jsonify(new_pmt), 201
+
+    @app.route("/api/payments/<int:payment_id>", methods=["DELETE"])
+    def delete_payment(payment_id):
+        current_user = get_current_user(request)
+        if not current_user:
+            return jsonify({"error": "Unauthorized"}), 401
+
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("SELECT to_person FROM payments WHERE id = %s;", (payment_id,))
+        pmt = cur.fetchone()
+        if not pmt:
+            cur.close()
+            conn.close()
+            return jsonify({"error": "Payment record not found"}), 404
+
+        if pmt["to_person"] != current_user and current_user != ADMIN_NAME:
+            cur.close()
+            conn.close()
+            return jsonify({"error": "Only the recipient or admin can undo this payment."}), 403
+
+        cur.execute("DELETE FROM payments WHERE id = %s;", (payment_id,))
+        conn.commit()
+        cur.close()
+        conn.close()
+        return jsonify({"deleted": payment_id}), 200

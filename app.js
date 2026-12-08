@@ -358,9 +358,15 @@ function lockAppUI(msg = "") {
             `<p class="neg" style="margin-top:6px;">👉 You owe <strong>${s.to}</strong> $${formatMoney(s.amount)}</p>`
           ).join("");
         } else if (owedToMe.length) {
-          actionHTML = owedToMe.map(s =>
-            `<p class="pos" style="margin-top:6px;">💵 <strong>${s.from}</strong> owes you $${formatMoney(s.amount)}</p>`
-          ).join("");
+          actionHTML = owedToMe.map(s => `
+            <div class="row" style="margin-top:6px; padding:6px 0;">
+              <span class="pos">💵 <strong>${s.from}</strong> owes you $${formatMoney(s.amount)}</span>
+              <button onclick="markSettlementPaid('${s.from.replace(/'/g, "\\'")}', '${s.to.replace(/'/g, "\\'")}', ${s.amount})"
+                      style="width:auto; margin:0; padding:4px 10px; background:#15803d; color:#fff; font-size:0.8rem;">
+                Mark Paid ✓
+              </button>
+            </div>
+          `).join("");
         }
 
         const netClass = myBal.net >= 0 ? "pos" : "neg";
@@ -376,8 +382,24 @@ function lockAppUI(msg = "") {
       }
 
       setHTML("settlement-list", settles.length
-        ? settles.map(s => `<div class="row"><span><strong>${s.from}</strong> owes <strong>${s.to}</strong></span><span class="pos">$${formatMoney(s.amount)}</span></div>`).join("")
-        : "<p>Everyone is settled up!</p>");
+      ? settles.map(s => {
+          const canConfirm = s.to === currentUser || currentUser === ADMIN_NAME;
+          return `
+            <div class="row">
+              <span><strong>${s.from}</strong> pays <strong>${s.to}</strong></span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="pos">$${formatMoney(s.amount)}</span>
+                ${canConfirm ? `
+                  <button onclick="markSettlementPaid('${s.from.replace(/'/g, "\\'")}', '${s.to.replace(/'/g, "\\'")}', ${s.amount})"
+                          style="width:auto; margin:0; padding:4px 8px; background:#15803d; color:#fff; font-size:0.75rem;">
+                    Paid ✓
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")
+      : "<p>Everyone is settled up!</p>");
     }
 
     // Receipts with Edit and Delete buttons
@@ -404,6 +426,30 @@ function lockAppUI(msg = "") {
     `;
   }).join(""));
 
+    const payments = data.payments || [];
+    setHTML("payment-history-list", payments.length
+        ? payments.map(p => {
+            const canUndo = p.to_person === currentUser || currentUser === ADMIN_NAME;
+            return `
+                <div class="row">
+                    <div>
+                        <span><strong>${p.from_person}</strong> paid <strong>${p.to_person}</strong></span>
+                    </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <strong class="pos">$${formatMoney(p.amount)}</strong>
+                    ${canUndo ? `
+                        <button onclick="undoPayment(${p.id}, '${p.from_person.replace(/'/g, "\\'")}', ${p.amount})" 
+                            title="Undo payment"
+                            style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.75rem;">
+                            Undo
+                        </button>
+                    ` : ""}
+                </div>
+                </div>
+            `;
+        }).join("")
+        : `<p>No settled payments recorded yet.</p>`
+    );
   }
 
   async function submitPin() {
@@ -518,6 +564,45 @@ function formatMoney(val) {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     })
+}
+
+async function markSettlementPaid(fromPerson, toPerson, amount) {
+  if (!confirm(`Confirm ${fromPerson} paid ${toPerson} $${formatMoney(amount)}?`)) return;
+
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const res = await fetch(`${API_BASE}/api/payments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Session-Token": token },
+    body: JSON.stringify({ from: fromPerson, to: toPerson, amount })
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return alert(err.error || "Could not record payment.");
+  }
+  loadTripData();
+}
+
+async function undoPayment(id, fromPerson, amount) {
+  if (!confirm(`Undo $${formatMoney(amount)} payment from ${fromPerson} and restore their balance?`)) return;
+
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const res = await fetch(`${API_BASE}/api/payments/${id}`, {
+    method: "DELETE",
+    headers: { "X-Session-Token": token }
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return alert(err.error || "Could not undo payment.");
+  }
+  loadTripData();
 }
 
 //Live Race Weekend Countdown (Saturday, May 29, 2027 at 4:00 PM EDT)
