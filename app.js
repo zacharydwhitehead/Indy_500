@@ -23,6 +23,16 @@ function shortName(fullName) {
     return `${parts[0]} ${parts[parts.length - 1][0]}.`;
 }
 
+function venmoLink(handle, amount = null, note = "Indy 500 Crew") {
+  if (!handle) return "";
+  const clean = handle.replace(/^@+/, "").trim();
+  let url = `https://venmo.com{encodeURIComponent(clean)}`;
+  if (amount && amount > 0) {
+    url = `https://venmo.com{encodeURIComponent(clean)}?txn=pay&amount=${Number(amount).toFixed(2)}&note=${encodeURIComponent(note)}`;
+  }
+  return url;
+}
+
   function switchTab(tabId, btn) {
     document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
     document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
@@ -329,8 +339,9 @@ function lockAppUI(msg = "") {
                         <h3>My Info</h3>
                         <span class="badge">Year: ${myInfo.tenure}</span>
                     </div>
-          <p style="color:#fff;margin-top:4px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
-          <p style="color:#fff;"><strong>🛞 </strong> ${myInfo.favorite_team || "Team TBD"}</p>
+                    <p style="color:#fff;margin-top:4px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
+                    <p style="color:#fff;"><strong>🛞 </strong> ${myInfo.favorite_team || "Team TBD"}</p>
+                    ${myInfo.venmo_handle ? `<p style="margin-top:4px;">💸 <a href="${venmoLink(myInfo.venmo_handle)}" target="_blank" rel="noopener" style="color:#60a5fa; font-weight:600;">@${myInfo.venmo_handle.replace(/^@+/, "")}</a></p>` : ""}
                 </div>
             </div>
         </div>
@@ -348,6 +359,7 @@ function lockAppUI(msg = "") {
                 </div>
                 <p>🏎️ ${f.favorite_driver || "Driver TBD"}</p>
                 <p style="margin-top:4px;">🛞 ${f.favorite_team || "Team TBD"}</p>
+                ${f.venmo_handle ? `<p style="margin-top:4px;">💸 <a href="${venmoLink(f.venmo_handle)}" target="_blank" rel="noopener" style="color:#60a5fa; font-weight:600;">Venmo: @${f.venmo_handle.replace(/^@+/, "")}</a></p>` : ""}
             </div>
         </div>
     </div>
@@ -369,9 +381,23 @@ function lockAppUI(msg = "") {
         let actionHTML = `<p style="color:#86efac;margin-top:6px;">✅ You are all settled up!</p>`;
 
         if (myOwed.length) {
-          actionHTML = myOwed.map(s =>
-            `<p class="neg" style="margin-top:6px;">👉 You owe <strong>${shortName(s.to)}</strong> $${formatMoney(s.amount)}</p>`
-          ).join("");
+          actionHTML = myOwed.map(s => {
+            const recipient = friends.find(f => f.name === s.to);
+            const payUrl = recipient && recipient.venmo_handle
+            ? venmoLink(recipient.venmo_handle, s.amount, "Indy 500 Crew")
+            : "";
+            return `
+            <div class="row" style="margin-top:6px; padding:6px 0;">
+                <span class="neg">👉 You owe <strong>${shortName(s.to)}</strong> $${formatMoney(s.amount)}</span>
+                ${payUrl ? `
+                  <a href="${payUrl}" target="_blank" rel="noopener" 
+                     style="background:#008CFF; color:#fff; padding:5px 10px; border-radius:6px; font-size:0.8rem; font-weight:600; text-decoration:none;">
+                    Pay via Venmo
+                  </a>
+                ` : ""}
+              </div>
+            `;
+          }).join("");
         } else if (owedToMe.length) {
           actionHTML = owedToMe.map(s => `
             <div class="row" style="margin-top:6px; padding:6px 0;">

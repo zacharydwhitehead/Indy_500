@@ -73,7 +73,7 @@
     </div>
     <div class="card" style="text-align:left;">
     <h3 style="text-align: center;">Welcome to the 2027 Indy 500 Crew!</h3>
-    <h4 style="text-align: center; font-style: italic;">Purposes of this site:</h4>
+    <h4 style="text-align: center; font-style: italic;">Please add anything you feel is needed:</h4>
     <ul style="padding-left:18px;margin-top:6px;">
       <li>
         <a href="#packing" onclick="document.getElementById('packing-form-card').scrollIntoView({behavior:'smooth'}); return false;" style="color:#60a5fa; font-weight:700;">🎒 Packing:</a> 
@@ -93,6 +93,10 @@
       </li>
     </ul>
   </div>
+  <div class="card" style="margin-top:14px;">
+      <h2>Packing Checklist</h2>
+      <div id="packing-list"></div>
+    </div>
     <div class="card" id="packing-form-card">
       <h3 id="pack-form-title">🎒 Add to Checklist</h3>
       <input type="text" id="pack-item" placeholder="Item">
@@ -108,10 +112,6 @@
       </div>
       <button id="pack-submit-btn" onclick="submitPackingItem()">Add to Crew List</button>
       <button id="pack-cancel-btn" onclick="cancelEditPacking()" style="display:none; background:#334155;">Cancel Edit</button>
-    </div>
-    <div class="card" style="margin-top:14px;">
-      <h2>Packing Checklist</h2>
-      <div id="packing-list"></div>
     </div>
   </section>
 
