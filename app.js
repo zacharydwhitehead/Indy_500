@@ -14,6 +14,7 @@ function formatMoney(val) {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     })
+}
 
 function shortName(fullName) {
     if (!fullName) return "";
@@ -737,5 +738,4 @@ loadTripData();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(err => console.error("SW error:", err));
-}
 }
