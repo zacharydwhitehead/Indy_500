@@ -233,33 +233,53 @@ function lockAppUI(msg = "") {
         </div>
     `);
 
+    const renderAvatar = (f) => {
+        const initials = (f.name || "?")
+            .split(" ")
+            .map(part => part[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+
+        if (f.photo_url) {
+            return `<img src="${f.photo_url}" alt="${f.name}" class="crew-avatar" onerror="this.outerHTML='<div class=\\'crew-avatar-fallback\\'>${initials}</div>'">`;
+        }
+    return `<div class="crew-avatar-fallback">${initials}</div>`;
+    };
+
     // Highlight current user at top of Crew tab
     const myInfo = friends.find(f => f.name === currentUser);
-    if (myInfo) {
-      setHTML("my-seat-card", `
+        setHTML("my-seat-card", myInfo ? `
         <div class="card highlight-card">
-          <div class="row" style="border:none;padding:0;">
-            <h3>My Info</h3>
-            <span class="badge">Year: ${myInfo.tenure}</span>
-          </div>
-          <p style="color:#fff;margin-top:6px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
+            <div class="crew-header">
+                ${renderAvatar(myInfo)}
+                <div style="flex:1;">
+                    <div class="row" style="border:none;padding:0;">
+                        <h3>My Info</h3>
+                        <span class="badge">Year: ${myInfo.tenure}</span>
+                    </div>
+          <p style="color:#fff;margin-top:4px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
           <p style="color:#fff;"><strong>🛞 </strong> ${myInfo.favorite_team || "Team TBD"}</p>
+                </div>
+            </div>
         </div>
-      `);
-    } else {
-      setHTML("my-seat-card", "");
-    }
+      ` : "");      
 
     // Full Crew List
     setHTML("crew-list", friends.map(f => `
       <div class="card" style="${f.name === currentUser ? "border-color: var(--accent);" : ""}">
-        <div class="row" style="border:none;padding:0;">
-          <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
-          <span class="badge">Year: ${f.tenure}</span>
+        <div class="crew-header">
+            ${renderAvatar(f)}
+            <div style="flex:1;">  
+                <div class="row" style="border:none;padding:0;">
+                    <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
+                    <span class="badge">Year: ${f.tenure}</span>
+                </div>
+                <p>🏎️ ${f.favorite_driver || "Driver TBD"}</p>
+                <p style="margin-top:4px;">🛞 ${f.favorite_team || "Team TBD"}</p>
+            </div>
         </div>
-        <p>🏎️ ${f.favorite_driver || "Driver TBD"}</p>
-        <p style="margin-top:6px;">🛞 ${f.favorite_team || "Team TBD"}</p>
-        </div>
+    </div>
     `).join(""));
 
     // Split Summary & Personal Balance Highlight
