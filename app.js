@@ -16,7 +16,7 @@
   }
 
   function goToTab(tabId) {
-    const navBtn = document.querySelector(`nav button[onclick*="'${tabId}'"']`);
+    const navBtn = document.querySelector(`nav button[onclick*="'${tabId}'"]`);
     if (navBtn) {
         switchTab(tabId, navBtn)
         window.scrollTo({top: 0, behavior: "smooth" });
