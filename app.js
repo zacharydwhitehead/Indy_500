@@ -213,50 +213,50 @@ function lockAppUI(msg = "") {
     setHTML("exp-payer", options);
 
     //Packing Checklist
-   const packItems = data.packing_items || [];
+    const packItems = data.packing_items || [];
     setHTML("packing-list", packItems.length
         ? packItems.map(p => {
-        const claims = p.claims || {};
-        const totalClaimed = Object.values(claims).reduce((sum, n) => sum + Number(n), 0);
-        const needed = p.qty_needed || 1;
-        const myClaim = claims[currentUser] || 0;
-        const isFulfilled = totalClaimed >= needed;
-        const canModify = p.brought_by === currentUser || currentUser === ADMIN_NAME;
+            const claims = p.claims || {};
+            const totalClaimed = Object.values(claims).reduce((sum, n) => sum + Number(n), 0);
+            const needed = p.qty_needed || 1;
+            const myClaim = claims[currentUser] || 0;
+            const isFulfilled = totalClaimed >= needed;
+            const canModify = p.brought_by === currentUser || currentUser === ADMIN_NAME;
 
-        const breakdown = Object.entries(claims)
-          .map(([person, count]) => `${person} (${count})`)
-          .join(", ");
+            const breakdown = Object.entries(claims)
+                .map(([person, count]) => `${shortName(person)} (${count})`)
+                .join(", ");
 
-        return `
-          <div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-              <div>
-                <strong>${p.item}</strong>
-                <span class="badge" style="margin-left:6px; background:${isFulfilled ? "#14532d" : "#334155"}; color:${isFulfilled ? "#86efac" : "#e2e8f0"};">
-                  ${totalClaimed} / ${needed} claimed
-                </span><br>
-                <span style="font-size:0.75rem; color:#94a3b8;">
-                  ${breakdown ? `Claimed by: ${breakdown}` : `Added by ${p.brought_by} • None claimed yet`}
-                </span>
-              </div>
-              ${canModify ? `
-                <div style="display:flex; gap:6px;">
-                  <button onclick="startEditPacking(${p.id})" style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">✏️</button>
-                  <button onclick="deletePackingItem(${p.id}, '${p.item.replace(/'/g, "\\'")}')" style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">×</button>
+            return `
+                <div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <strong>${p.item}</strong>
+                            <span class="badge" style="margin-left:6px; background:${isFulfilled ? "#14532d" : "#334155"}; color:${isFulfilled ? "#86efac" : "#e2e8f0"};">
+                                ${totalClaimed} / ${needed} claimed
+                            </span><br>
+                            <span style="font-size:0.75rem; color:#94a3b8;">
+                                ${breakdown ? `Claimed by: ${breakdown}` : `Added by ${shortName(p.brought_by)} • None claimed yet`}
+                            </span>
+                        </div>
+                        ${canModify ? `
+                            <div style="display:flex; gap:6px;">
+                                <button onclick="startEditPacking(${p.id})" style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">✏️</button>
+                                <button onclick="deletePackingItem(${p.id}, '${p.item.replace(/'/g, "\\'")}')" style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">×</button>
+                            </div>
+                        ` : ""}
+                    </div>
+
+                    <div style="display:flex; align-items:center; gap:8px; background:#0f172a; padding:6px 10px; border-radius:8px; border:1px solid #334155;">
+                        <span style="font-size:0.8rem; color:#94a3b8; flex:1;">My contribution:</span>
+                        <input type="number" id="claim-input-${p.id}" min="0" value="${myClaim}" style="width:65px; margin:0; padding:4px 8px; text-align:center;">
+                        <button onclick="claimPackingItem(${p.id})" style="width:auto; margin:0; padding:5px 10px; font-size:0.8rem;">
+                            ${myClaim > 0 ? "Update" : "Claim"}
+                        </button>
+                    </div>
                 </div>
-              ` : ""}
-            </div>
-
-            <div style="display:flex; align-items:center; gap:8px; background:#0f172a; padding:6px 10px; border-radius:8px; border:1px solid #334155;">
-              <span style="font-size:0.8rem; color:#94a3b8; flex:1;">My contribution:</span>
-              <input type="number" id="claim-input-${p.id}" min="0" value="${myClaim}" style="width:65px; margin:0; padding:4px 8px; text-align:center;">
-              <button onclick="claimPackingItem(${p.id})" style="width:auto; margin:0; padding:5px 10px; font-size:0.8rem;">
-                ${myClaim > 0 ? "Update" : "Claim"}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("")
+            `;
+        }).join("")
     : `<p style="margin-top:6px;">No items claimed yet — add what you're bringing!</p>`
   );
 
@@ -355,12 +355,12 @@ function lockAppUI(msg = "") {
 
         if (myOwed.length) {
           actionHTML = myOwed.map(s =>
-            `<p class="neg" style="margin-top:6px;">👉 You owe <strong>${s.to}</strong> $${formatMoney(s.amount)}</p>`
+            `<p class="neg" style="margin-top:6px;">👉 You owe <strong>${shortName(s.to)}</strong> $${formatMoney(s.amount)}</p>`
           ).join("");
         } else if (owedToMe.length) {
           actionHTML = owedToMe.map(s => `
             <div class="row" style="margin-top:6px; padding:6px 0;">
-              <span class="pos">💵 <strong>${s.from}</strong> owes you $${formatMoney(s.amount)}</span>
+              <span class="pos">💵 <strong>${shortName(s.from)}</strong> owes you $${formatMoney(s.amount)}</span>
               <button onclick="markSettlementPaid('${s.from.replace(/'/g, "\\'")}', '${s.to.replace(/'/g, "\\'")}', ${s.amount})"
                       style="width:auto; margin:0; padding:4px 10px; background:#15803d; color:#fff; font-size:0.8rem;">
                 Mark Paid ✓
@@ -386,7 +386,7 @@ function lockAppUI(msg = "") {
           const canConfirm = s.to === currentUser || currentUser === ADMIN_NAME;
           return `
             <div class="row">
-              <span><strong>${s.from}</strong> pays <strong>${s.to}</strong></span>
+              <span><strong>${shortName(s.from)}</strong> pays <strong>${shortName(s.to)}</strong></span>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="pos">$${formatMoney(s.amount)}</span>
                 ${canConfirm ? `
@@ -412,7 +412,7 @@ function lockAppUI(msg = "") {
         <div>
           <strong>${e.item}</strong><br>
           <span style="font-size:0.75rem;color:#94a3b8;">
-            Paid by ${e.paid_by}${e.created_by && e.created_by !== e.paid_by ? ` • Added by ${e.created_by}` : ""}
+            Paid by ${shortName(e.paid_by)}${e.created_by && e.created_by !== e.paid_by ? ` • Added by ${shortName(e.created_by)}` : ""}
           </span>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
@@ -433,7 +433,7 @@ function lockAppUI(msg = "") {
             return `
                 <div class="row">
                     <div>
-                        <span><strong>${p.from_person}</strong> paid <strong>${p.to_person}</strong></span>
+                        <span><strong>${shortName(p.from_person)}</strong> paid <strong>${shortName(p.to_person)}</strong></span>
                     </div>
                 <div style="display:flex; align-items:center; gap:8px;">
                     <strong class="pos">$${formatMoney(p.amount)}</strong>
@@ -564,6 +564,13 @@ function formatMoney(val) {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     })
+
+function shortName(fullName) {
+    if (!fullName) return "";
+    const parts = fullName.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0];
+    return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+}
 }
 
 async function markSettlementPaid(fromPerson, toPerson, amount) {
