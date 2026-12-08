@@ -3,6 +3,7 @@
   const TOKEN_STORAGE_KEY = "indy500_session_token";
   const USER_STORAGE_KEY = "indy500_current_user";
   const pinInputs = document.querySelectorAll("#pin-group .pin-box");
+  const ADMIN_NAME = "Zach Whitehead";
   let cachedTripData = null;
   let editingExpenseId = null;
 
@@ -319,7 +320,7 @@ function lockAppUI(msg = "") {
     // Receipts with Edit and Delete buttons
     setHTML("expense-list", (data.expenses || []).map(e => {
     const owner = e.created_by || e.paid_by;
-    const isOwner = owner === currentUser;
+    const canModify = owner === currentUser || currentUser === ADMIN_NAME;
 
     return `
       <div class="row">
@@ -331,7 +332,7 @@ function lockAppUI(msg = "") {
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
           <strong>$${e.amount.toFixed(2)}</strong>
-          ${isOwner ? `
+          ${canModify ? `
             <button onclick="startEditExpense(${e.id})" style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">✏️</button>
             <button onclick="deleteExpense(${e.id}, '${e.item.replace(/'/g, "\\'")}')" style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">×</button>
           ` : ""}

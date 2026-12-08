@@ -18,6 +18,7 @@ GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 GROUP_PIN = os.environ.get("GROUP_PIN", "5000")
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY")
 SENDER_EMAIL = os.environ.get("GMAIL_USER")
+ADMIN_NAME = "Zach Whitehead"
 
 def send_verification_email(to_email, name, code):
     res = requests.post(
@@ -294,10 +295,10 @@ def update_expense(expense_id):
         return jsonify({"error": "Expense not found"}), 404
 
     owner = exp["created_by"] or exp["paid_by"]
-    if owner != current_user:
+    if owner != current_user and current_user != ADMIN_NAME:
         cur.close()
         conn.close()
-        return jsonify({"error": "Only the person who added this expense can edit it."}), 403
+        return jsonify({"error": "Only the creator or trip admin can modify this expense."}), 403
 
     cur.execute(
         "UPDATE expenses SET item = %s, amount = %s, paid_by = %s WHERE id = %s RETURNING *;",
@@ -327,10 +328,10 @@ def delete_expense(expense_id):
         return jsonify({"error": "Expense not found"}), 404
 
     owner = exp["created_by"] or exp["paid_by"]
-    if owner != current_user:
+    if owner != current_user and current_user != ADMIN_NAME:
         cur.close()
         conn.close()
-        return jsonify({"error": "Only the person who added this expense can delete it."}), 403
+        return jsonify({"error": "Only the creator or trip admin can modify this expense."}), 403
 
     cur.execute("DELETE FROM expenses WHERE id = %s;", (expense_id,))
     conn.commit()
