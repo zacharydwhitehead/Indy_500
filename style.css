@@ -222,3 +222,26 @@
         margin-top: 4px;
         letter-spacing: 0.5px;
     }
+
+    /* Two-Column Weekend Schedule */
+.schedule-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.schedule-col h3 {
+  font-size: 1rem;
+  color: #fff;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid var(--accent);
+}
+
+/* Stack into 1 column on narrow portrait phones */
+@media (max-width: 540px) {
+  .schedule-columns {
+    grid-template-columns: 1fr;
+  }
+}

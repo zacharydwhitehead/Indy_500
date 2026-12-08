@@ -203,15 +203,35 @@ function lockAppUI(msg = "") {
       setHTML("latest-pin", `<strong>${p.author}:</strong> ${p.note}`);
     }
 
-    // Schedule
-    setHTML("schedule-list", (data.schedule || []).map(s => `
-      <div class="card">
-        <span class="badge">${s.day} • ${s.event_time}</span>
-        <h3 style="margin-top:6px;">${s.title}</h3>
-        <p><strong>Location:</strong> ${s.location || "IMS"}</p>
-        <p>${s.notes || ""}</p>
-      </div>
-    `).join(""));
+
+    //Schedule
+    const allEvents = data.schedule || [];
+    const satEvents = allEvents.filter(s => (s.day || "").toLowerCase().includes("saturday"));
+    const sunEvents = allEvents.filter(s => (s.day || "").toLowerCase().includes("sunday"));
+
+     const renderEventCards = (events) => events.length
+        ? events.map(s => `
+            <div class="card">
+                <span class="badge">${s.event_time}</span>
+                <h3 style="margin-top:6px; border:none; padding:0;">${s.title}</h3>
+                <p><strong>Location:</strong> ${s.location || "IMS"}</p>
+                <p>${s.notes || ""}</p>
+            </div>
+      `).join("")
+    : `<div class="card"><p>No events scheduled yet.</p></div>`;
+
+    setHTML("schedule-list", `
+        <div class="schedule-columns">
+            <div class="schedule-col">
+                <h3>🏎️ Saturday</h3>
+                ${renderEventCards(satEvents)}
+            </div>
+            <div class="schedule-col">
+                <h3>🏁 Sunday (Race Day)</h3>
+                ${renderEventCards(sunEvents)}
+            </div>
+        </div>
+    `);
 
     // Highlight current user's seat & carpool at top of Crew tab
     const myInfo = friends.find(f => f.name === currentUser);
