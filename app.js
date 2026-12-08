@@ -8,6 +8,20 @@
   let editingExpenseId = null;
   let editingPackingId = null;
 
+//Format Money Amounts to Currency Style
+function formatMoney(val) {
+    return Number(val || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    })
+
+function shortName(fullName) {
+    if (!fullName) return "";
+    const parts = fullName.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0];
+    return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+}
+
   function switchTab(tabId, btn) {
     document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
     document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
@@ -558,21 +572,6 @@ async function deleteExpense(id, itemName) {
     });
   });
 
-//Format Money Amounts to Currency Style
-function formatMoney(val) {
-    return Number(val || 0).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    })
-
-function shortName(fullName) {
-    if (!fullName) return "";
-    const parts = fullName.trim().split(/\s+/);
-    if (parts.length === 1) return parts[0];
-    return `${parts[0]} ${parts[parts.length - 1][0]}.`;
-}
-}
-
 async function markSettlementPaid(fromPerson, toPerson, amount) {
   if (!confirm(`Confirm ${fromPerson} paid ${toPerson} $${formatMoney(amount)}?`)) return;
 
@@ -738,4 +737,5 @@ loadTripData();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(err => console.error("SW error:", err));
+}
 }
