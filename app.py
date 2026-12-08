@@ -123,7 +123,7 @@ def verify_pin():
     conn = get_db()
     cur = conn.cursor()
     cur.execute(
-        "SELECT id, login_pin, pin_expires_at FROM friends WHERE name = %s;",
+        "SELECT id, login_pin, pin_expires_at, session_token FROM friends WHERE name = %s;",
         (name,)
     )
     friend = cur.fetchone()
@@ -134,7 +134,7 @@ def verify_pin():
         conn.close()
         return jsonify({"error": "Invalid or expired code."}), 401
 
-    token = secrets.token_hex(24)
+    token = friend["session_token"] or secrets.token_hex(24)
     cur.execute(
         "UPDATE friends SET session_token = %s, login_pin = NULL WHERE id = %s;",
         (token, friend["id"])

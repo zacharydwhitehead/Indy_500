@@ -176,8 +176,13 @@ function lockAppUI(msg = "") {
         document.getElementById("sync-time").textContent = "Cached at " + parsed.timestamp;
         unlockAppUI();
         renderData(parsed.data);
+      } else if (token) {
+        statusEl.textContent = "Waking Server...";
+        statusEl.classList.add("offline");
+        document.getElementById("sync-time").textContent = "Server booting - refresh in 30s";
+        unlockAppUI();
       } else {
-        lockAppUI("⚠️ Cannot reach server.");
+        lockAppUI();
       }
     }
   }
