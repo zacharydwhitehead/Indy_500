@@ -15,6 +15,14 @@
     btn.classList.add("active");
   }
 
+  function goToTab(tabId) {
+    const navBtn = document.querySelector(`nav button[onclick*="'${tabId}'"']`);
+    if (navBtn) {
+        switchTab(tabId, navBtn)
+        window.scrollTo({top: 0, behavior: "smooth" });
+    }
+  }
+
   function unlockAppUI() {
     document.getElementById("pin-gate").style.display = "none";
     document.getElementById("app-main").style.display = "block";

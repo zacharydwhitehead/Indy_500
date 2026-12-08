@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Indy 500 Crew Hub</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
@@ -72,14 +72,29 @@
       </span>
     </div>
     <div class="card" style="text-align:left;">
-      <h3>🏎️ Track Day Quick Info</h3>
-      <ul style="padding-left:18px;margin-top:6px;">
-        <li><strong>Cooler Limit:</strong> 18" × 14" × 14" max (soft or hard-sided, no glass).</li>
-        <li><strong>Backup Meetup:</strong> Pagoda Plaza south steps at 4:30 PM if cell service drops.</li>
-      </ul>
-    </div>
+    <h3 style="text-align: center;">Welcome to the 2027 Indy 500 Crew!</h3>
+    <h4 style="text-align: center; font-style: italic;">Purposes of this site:</h4>
+    <ul style="padding-left:18px;margin-top:6px;">
+      <li>
+        <a href="#packing" onclick="document.getElementById('packing-form-card').scrollIntoView({behavior:'smooth'}); return false;" style="color:#60a5fa; font-weight:700;">🎒 Packing:</a> 
+        Collaborative checklist for the big weekend
+      </li>
+      <li>
+        <a href="#schedule" onclick="goToTab('schedule'); return false;" style="color:#60a5fa; font-weight:700;">📅 Schedule:</a> 
+        Review the plans and timing for Saturday and Sunday
+      </li>
+      <li>
+        <a href="#crew" onclick="goToTab('crew'); return false;" style="color:#60a5fa; font-weight:700;">👥 Crew:</a> 
+        View the gang-gang
+      </li>
+      <li>
+        <a href="#expenses" onclick="goToTab('expenses'); return false;" style="color:#60a5fa; font-weight:700;">💰 Expenses:</a> 
+        Settle up on any outstanding debts or request payment
+      </li>
+    </ul>
+  </div>
     <div class="card" id="packing-form-card">
-      <h3 id="pack-form-title">🎒 Packing Checklist</h3>
+      <h3 id="pack-form-title">🎒 Add to Checklist</h3>
       <input type="text" id="pack-item" placeholder="Item">
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
         <div>
@@ -93,8 +108,8 @@
       </div>
       <button id="pack-submit-btn" onclick="submitPackingItem()">Add to Crew List</button>
       <button id="pack-cancel-btn" onclick="cancelEditPacking()" style="display:none; background:#334155;">Cancel Edit</button>
-      <div id="packing-list" style="margin-top:14px;"></div>
     </div>
+    <div id="packing-list" style="margin-top:14px;"></div>
   </section>
 
   <!-- TAB 2: SCHEDULE -->
