@@ -6,6 +6,7 @@
   const ADMIN_NAME = "Zach Whitehead";
   let cachedTripData = null;
   let editingExpenseId = null;
+  let editingPackingId = null;
 
   function switchTab(tabId, btn) {
     document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
@@ -202,6 +203,54 @@ function lockAppUI(msg = "") {
     ).join("");
     setHTML("pin-author", options);
     setHTML("exp-payer", options);
+
+    //Packing Checklist
+   const packItems = data.packing_items || [];
+    setHTML("packing-list", packItems.length
+        ? packItems.map(p => {
+        const claims = p.claims || {};
+        const totalClaimed = Object.values(claims).reduce((sum, n) => sum + Number(n), 0);
+        const needed = p.qty_needed || 1;
+        const myClaim = claims[currentUser] || 0;
+        const isFulfilled = totalClaimed >= needed;
+        const canModify = p.brought_by === currentUser || currentUser === ADMIN_NAME;
+
+        const breakdown = Object.entries(claims)
+          .map(([person, count]) => `${person} (${count})`)
+          .join(", ");
+
+        return `
+          <div class="row" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <strong>${p.item}</strong>
+                <span class="badge" style="margin-left:6px; background:${isFulfilled ? "#14532d" : "#334155"}; color:${isFulfilled ? "#86efac" : "#e2e8f0"};">
+                  ${totalClaimed} / ${needed} claimed
+                </span><br>
+                <span style="font-size:0.75rem; color:#94a3b8;">
+                  ${breakdown ? `Claimed by: ${breakdown}` : `Added by ${p.brought_by} • None claimed yet`}
+                </span>
+              </div>
+              ${canModify ? `
+                <div style="display:flex; gap:6px;">
+                  <button onclick="startEditPacking(${p.id})" style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">✏️</button>
+                  <button onclick="deletePackingItem(${p.id}, '${p.item.replace(/'/g, "\\'")}')" style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">×</button>
+                </div>
+              ` : ""}
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px; background:#0f172a; padding:6px 10px; border-radius:8px; border:1px solid #334155;">
+              <span style="font-size:0.8rem; color:#94a3b8; flex:1;">My contribution:</span>
+              <input type="number" id="claim-input-${p.id}" min="0" value="${myClaim}" style="width:65px; margin:0; padding:4px 8px; text-align:center;">
+              <button onclick="claimPackingItem(${p.id})" style="width:auto; margin:0; padding:5px 10px; font-size:0.8rem;">
+                ${myClaim > 0 ? "Update" : "Claim"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("")
+    : `<p style="margin-top:6px;">No items claimed yet — add what you're bringing!</p>`
+  );
 
     //Schedule
     const allEvents = data.schedule || [];
@@ -517,6 +566,72 @@ if (expAmountInput) {
       e.target.value = formatMoney(cleanVal);
     }
   });
+}
+
+function startEditPacking(id) {
+  if (!cachedTripData || !cachedTripData.packing_items) return;
+  const itemObj = cachedTripData.packing_items.find(p => p.id === id);
+  if (!itemObj) return;
+
+  editingPackingId = id;
+  document.getElementById("pack-item").value = itemObj.item;
+  document.getElementById("pack-qty-needed").value = itemObj.qty_needed || 1;
+  document.getElementById("pack-initial-claim-wrap").style.display = "none";
+
+  document.getElementById("pack-form-title").textContent = "✏️ Edit Packing Item";
+  document.getElementById("pack-submit-btn").textContent = "Save Changes";
+  document.getElementById("pack-cancel-btn").style.display = "block";
+  document.getElementById("packing-form-card").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditPacking() {
+  editingPackingId = null;
+  document.getElementById("pack-item").value = "";
+  document.getElementById("pack-qty-needed").value = "1";
+  document.getElementById("pack-initial-claim-wrap").style.display = "block";
+  document.getElementById("pack-initial-claim").value = "1";
+  document.getElementById("pack-form-title").textContent = "🎒 Crew Packing / Cooler Checklist";
+  document.getElementById("pack-submit-btn").textContent = "Add to Crew List";
+  document.getElementById("pack-cancel-btn").style.display = "none";
+}
+
+async function submitPackingItem() {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const item = document.getElementById("pack-item").value.trim();
+  const qty_needed = parseInt(document.getElementById("pack-qty-needed").value, 10) || 1;
+  const initial_claim = parseInt(document.getElementById("pack-initial-claim").value, 10) || 0;
+  if (!item) return alert("Enter an item first.");
+
+  const isEditing = editingPackingId !== null;
+  const url = isEditing ? `${API_BASE}/api/packing/${editingPackingId}` : `${API_BASE}/api/packing`;
+  const method = isEditing ? "PUT" : "POST";
+
+  const res = await fetch(url, {
+    method: method,
+    headers: { "Content-Type": "application/json", "X-Session-Token": token },
+    body: JSON.stringify({ item, qty_needed, initial_claim })
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  cancelEditPacking();
+  loadTripData();
+}
+
+async function claimPackingItem(id) {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const qty = parseInt(document.getElementById(`claim-input-${id}`).value, 10) || 0;
+  const res = await fetch(`${API_BASE}/api/packing/${id}/claim`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Session-Token": token },
+    body: JSON.stringify({ qty })
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  loadTripData();
 }
 
 loadTripData();

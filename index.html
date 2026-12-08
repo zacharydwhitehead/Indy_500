@@ -72,6 +72,19 @@
         <li><strong>Backup Meetup:</strong> Pagoda Plaza south steps at 4:30 PM if cell service drops.</li>
       </ul>
     </div>
+    <div class="card" id="packing-form-card">
+      <h3 id="pack-form-title">🎒 Packing Checklist</h3>
+      <input type="text" id="pack-item" placeholder="Item">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div>
+          <label style="font-size: 0.75rem; color: #94a3b8;">Total Needed</label>
+          <input type="number" id="pack-qty-needed" min="1" value="1">
+        </div>
+      </div>
+      <button id="pack-submit-btn" onclick="submitPackingItem()">Add to Crew List</button>
+      <button id="pack-cancel-btn" onclick="cancelEditPacking()" style="display:none; background:#334155;">Cancel Edit</button>
+      <div id="packing-list" style="margin-top:14px;"></div>
+    </div>
   </section>
 
   <!-- TAB 2: SCHEDULE -->

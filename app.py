@@ -9,6 +9,7 @@ from email.message import EmailMessage
 from datetime import datetime, timedelta
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import json
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}}, allow_headers=["Content-Type", "X-Session-Token", "X-Group-Pin"])
@@ -239,7 +240,10 @@ def get_trip_data():
     
     cur.execute("SELECT * FROM expenses ORDER BY created_at DESC;")
     expenses = cur.fetchall()
-    
+
+    cur.execute("SELECT * FROM packing_items ORDER BY created_at DESC;")
+    packing_items = cur.fetchall()
+
     cur.close()
     conn.close()
 
@@ -253,8 +257,125 @@ def get_trip_data():
         "friends": friends,
         "schedule": schedule,
         "expenses": expenses,
-        "split": split_summary
+        "split": split_summary,
+        "packing_items": packing_items
     })
+
+@app.route("/api/packing", methods=["POST"])
+def add_packing_item():
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.json
+    qty_needed = max(1, int(data.get("qty_needed", 1)))
+    initial_claim = max(0, int(data.get("initial_claim", qty_needed)))
+    claims = {current_user: initial_claim} if initial_claim > 0 else {}
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        INSERT INTO packing_items (item, brought_by, qty_needed, claims) 
+        VALUES (%s, %s, %s, %s::jsonb) RETURNING *;
+        """,
+        (data["item"], current_user, qty_needed, json.dumps(claims))
+    )
+    new_item = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify(new_item), 201
+
+@app.route("/api/packing/<int:item_id>", methods=["PUT"])
+def update_packing_item(item_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.json
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT brought_by FROM packing_items WHERE id = %s;", (item_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Item not found"}), 404
+
+    if row["brought_by"] != current_user and current_user != ADMIN_NAME:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Only the creator or admin can edit this item."}), 403
+
+    qty_needed = max(1, int(data.get("qty_needed", 1)))
+    cur.execute(
+        "UPDATE packing_items SET item = %s, qty_needed = %s WHERE id = %s RETURNING *;",
+        (data["item"], qty_needed, item_id)
+    )
+    updated = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify(updated), 200
+
+@app.route("/api/packing/<int:item_id>/claim", methods=["POST"])
+def claim_packing_item(item_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    claim_qty = max(0, int(request.json.get("qty", 0)))
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT claims FROM packing_items WHERE id = %s;", (item_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Item not found"}), 404
+
+    claims = row["claims"] or {}
+    if claim_qty > 0:
+        claims[current_user] = claim_qty
+    else:
+        claims.pop(current_user, None)  # Remove user's claim if set to 0
+
+    cur.execute(
+        "UPDATE packing_items SET claims = %s::jsonb WHERE id = %s RETURNING *;",
+        (json.dumps(claims), item_id)
+    )
+    updated = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify(updated), 200
+
+@app.route("/api/packing/<int:item_id>", methods=["DELETE"])
+def delete_packing_item(item_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT brought_by FROM packing_items WHERE id = %s;", (item_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Item not found"}), 404
+
+    if row["brought_by"] != current_user and current_user != ADMIN_NAME:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Only the person who added this item or admin can remove it."}), 403
+
+    cur.execute("DELETE FROM packing_items WHERE id = %s;", (item_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"deleted": item_id}), 200
 
 @app.route("/api/expenses", methods=["POST"])
 def add_expense():
