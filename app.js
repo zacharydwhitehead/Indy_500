@@ -370,7 +370,7 @@ function lockAppUI(msg = "") {
 
     editingExpenseId = id;
     document.getElementById("exp-item").value = exp.item;
-    document.getElementById("exp-amount").value = exp.amount;
+    document.getElementById("exp-amount").value = formatMoney(exp.amount);
     document.getElementById("exp-payer").value = exp.paid_by;
 
     document.getElementById("exp-form-title").textContent = "✏️ Edit Expense";
@@ -393,7 +393,8 @@ function lockAppUI(msg = "") {
     if (!token) return lockAppUI("Session expired. Enter PIN.");
 
     const item = document.getElementById("exp-item").value;
-    const amount = parseFloat(document.getElementById("exp-amount").value);
+    const rawAmount = document.getElementById("exp-amount").value.replace(/,/g, "");
+    const amount = parseFloat(rawAmount);
     const paid_by = document.getElementById("exp-payer").value;
     if (!item || isNaN(amount)) return alert("Enter an item and valid amount.");
 
@@ -450,7 +451,7 @@ async function deleteExpense(id, itemName) {
   });
 
 //Format Money Amounts to Currency Style
-function formatMoney(amount) {
+function formatMoney(val) {
     return Number(val || 0).toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
@@ -487,5 +488,30 @@ function startRaceCountdown() {
 }
 
 startRaceCountdown();
+
+const expAmountInput = document.getElementById("exp-amount");
+if (expAmountInput) {
+  expAmountInput.addEventListener("input", (e) => {
+    // Strip everything except digits and decimal point
+    let raw = e.target.value.replace(/[^0-9.]/g, "");
+    const parts = raw.split(".");
+    // Keep only one decimal point and max 2 decimal places
+    if (parts.length > 2) raw = parts[0] + "." + parts.slice(1).join("");
+    if (parts[1] && parts[1].length > 2) {
+      raw = parts[0] + "." + parts[1].slice(0, 2);
+    }
+
+    const [intPart, decPart] = raw.split(".");
+    const formattedInt = intPart ? Number(intPart).toLocaleString("en-US") : "";
+    e.target.value = decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+  });
+
+  expAmountInput.addEventListener("blur", (e) => {
+    const cleanVal = parseFloat(e.target.value.replace(/,/g, ""));
+    if (!isNaN(cleanVal)) {
+      e.target.value = formatMoney(cleanVal);
+    }
+  });
+}
 
 loadTripData();

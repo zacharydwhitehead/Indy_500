@@ -105,7 +105,10 @@
      <div class="card" id="expense-form-card">
       <h3 id="exp-form-title">Add Race Expense</h3>
       <input type="text" id="exp-item" placeholder="Item (e.g., Cooler ice & water)">
-      <input type="number" id="exp-amount" step="0.01" placeholder="Amount ($)">
+      <div class="money-input-wrap">
+        <span class="currency-prefix">$</span>
+        <input type="text" id="exp-amount" inputmode="decimal" placeholder="0.00">
+      </div>
       <select id="exp-payer"></select>
       <button id="exp-submit-btn" onclick="submitExpense()">Add Expense</button>
       <button id="exp-cancel-btn" onclick="cancelEditExpense()" style="display:none; background:#334155;">Cancel Edit</button>

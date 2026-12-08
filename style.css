@@ -277,3 +277,25 @@
   border: 2px solid #475569;
   flex-shrink: 0;
 }
+
+/* Dollar Prefix Inside Amount Input */
+.money-input-wrap {
+  position: relative;
+  margin-top: 8px;
+}
+
+.currency-prefix {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+
+.money-input-wrap input {
+  margin-top: 0;
+  padding-left: 26px;
+}
