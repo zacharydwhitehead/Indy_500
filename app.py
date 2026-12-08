@@ -58,6 +58,19 @@ def check_auth(req):
     conn.close()
     return user is not None
 
+def get_current_user(req):
+    token = req.headers.get("X-Session-Token")
+    if not token:
+        return None
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT name FROM friends WHERE session_token = %s;", (token,))
+    user = cur.fetchone()
+    cur.close()
+    conn.close()
+    return user["name"] if user else None
+
 @app.route("/api/names", methods=["GET"])
 def get_names():
     conn = get_db()
@@ -244,14 +257,16 @@ def get_trip_data():
 
 @app.route("/api/expenses", methods=["POST"])
 def add_expense():
-    if not check_auth(request):
-        return jsonify({"error": "Invalid Group PIN"}), 401
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+    
     data = request.json
     conn = get_db()
     cur = conn.cursor()
     cur.execute(
-        "INSERT INTO expenses (item, amount, paid_by) VALUES (%s, %s, %s) RETURNING *;",
-        (data["item"], data["amount"], data["paid_by"])
+        "INSERT INTO expenses (item, amount, paid_by, created_by) VALUES (%s, %s, %s, %s) RETURNING *;",
+        (data["item"], data["amount"], data["paid_by"], current_user)
     )
     new_item = cur.fetchone()
     conn.commit()
@@ -260,27 +275,30 @@ def add_expense():
     new_item["amount"] = float(new_item["amount"])
     return jsonify(new_item), 201
 
-@app.route("/api/expenses/<int:expense_id>", methods=["DELETE"])
-def delete_expense(expense_id):
-    if not check_auth(request):
-        return jsonify({"error": "Invalid Group PIN"}), 401
-        
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("DELETE FROM expenses WHERE id = %s;", (expense_id,))
-    conn.commit()
-    cur.close()
-    conn.close()
-    return jsonify({"deleted": expense_id}), 200
-
 @app.route("/api/expenses/<int:expense_id>", methods=["PUT"])
 def update_expense(expense_id):
-    if not check_auth(request):
-        return jsonify({"error": "Invalid Group PIN"}), 401
-        
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
     data = request.json
     conn = get_db()
     cur = conn.cursor()
+
+    # Check who created this expense
+    cur.execute("SELECT created_by, paid_by FROM expenses WHERE id = %s;", (expense_id,))
+    exp = cur.fetchone()
+    if not exp:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Expense not found"}), 404
+
+    owner = exp["created_by"] or exp["paid_by"]
+    if owner != current_user:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Only the person who added this expense can edit it."}), 403
+
     cur.execute(
         "UPDATE expenses SET item = %s, amount = %s, paid_by = %s WHERE id = %s RETURNING *;",
         (data["item"], data["amount"], data["paid_by"], expense_id)
@@ -289,12 +307,36 @@ def update_expense(expense_id):
     conn.commit()
     cur.close()
     conn.close()
-    
-    if not updated_item:
-        return jsonify({"error": "Expense not found"}), 404
-        
     updated_item["amount"] = float(updated_item["amount"])
     return jsonify(updated_item), 200
+
+@app.route("/api/expenses/<int:expense_id>", methods=["DELETE"])
+def delete_expense(expense_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    cur.execute("SELECT created_by, paid_by FROM expenses WHERE id = %s;", (expense_id,))
+    exp = cur.fetchone()
+    if not exp:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Expense not found"}), 404
+
+    owner = exp["created_by"] or exp["paid_by"]
+    if owner != current_user:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Only the person who added this expense can delete it."}), 403
+
+    cur.execute("DELETE FROM expenses WHERE id = %s;", (expense_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"deleted": expense_id}), 200
 
 if __name__ == "__main__":
     app.run(debug=True)

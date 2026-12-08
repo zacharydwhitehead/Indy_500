@@ -197,13 +197,6 @@ function lockAppUI(msg = "") {
     setHTML("pin-author", options);
     setHTML("exp-payer", options);
 
-    // Latest Pin
-    if (data.pins && data.pins.length > 0) {
-      const p = data.pins[0];
-      setHTML("latest-pin", `<strong>${p.author}:</strong> ${p.note}`);
-    }
-
-
     //Schedule
     const allEvents = data.schedule || [];
     const satEvents = allEvents.filter(s => (s.day || "").toLowerCase().includes("saturday"));
@@ -299,11 +292,11 @@ function lockAppUI(msg = "") {
 
         if (myOwed.length) {
           actionHTML = myOwed.map(s =>
-            `<p class="neg" style="margin-top:6px;">👉 You pay <strong>${s.to}</strong> $${s.amount.toFixed(2)}</p>`
+            `<p class="neg" style="margin-top:6px;">👉 You owe <strong>${s.to}</strong> $${s.amount.toFixed(2)}</p>`
           ).join("");
         } else if (owedToMe.length) {
           actionHTML = owedToMe.map(s =>
-            `<p class="pos" style="margin-top:6px;">💵 <strong>${s.from}</strong> pays you $${s.amount.toFixed(2)}</p>`
+            `<p class="pos" style="margin-top:6px;">💵 <strong>${s.from}</strong> owes you $${s.amount.toFixed(2)}</p>`
           ).join("");
         }
 
@@ -311,7 +304,7 @@ function lockAppUI(msg = "") {
         const netLabel = myBal.net >= 0 ? `+$${myBal.net.toFixed(2)} (Owed to you)` : `-$${Math.abs(myBal.net).toFixed(2)} (You owe)`;
 
         setHTML("my-balance-card", `
-          <h3>💳 My Personal Tab (${currentUser})</h3>
+          <h3>💳 My Personal Tab</h3>
           <div class="row"><span>You Paid</span><strong>$${myBal.paid.toFixed(2)}</strong></div>
           <div class="row"><span>Net Balance</span><span class="${netClass}">${netLabel}</span></div>
           ${actionHTML}
@@ -319,30 +312,33 @@ function lockAppUI(msg = "") {
       }
 
       setHTML("settlement-list", settles.length
-        ? settles.map(s => `<div class="row"><span><strong>${s.from}</strong> pays <strong>${s.to}</strong></span><span class="pos">$${s.amount.toFixed(2)}</span></div>`).join("")
+        ? settles.map(s => `<div class="row"><span><strong>${s.from}</strong> owes <strong>${s.to}</strong></span><span class="pos">$${s.amount.toFixed(2)}</span></div>`).join("")
         : "<p>Everyone is settled up!</p>");
     }
 
     // Receipts with Edit and Delete buttons
-    setHTML("expense-list", (data.expenses || []).map(e => `
+    setHTML("expense-list", (data.expenses || []).map(e => {
+    const owner = e.created_by || e.paid_by;
+    const isOwner = owner === currentUser;
+
+    return `
       <div class="row">
         <div>
           <strong>${e.item}</strong><br>
-          <span style="font-size:0.75rem;color:#94a3b8;">Paid by ${e.paid_by}</span>
+          <span style="font-size:0.75rem;color:#94a3b8;">
+            Paid by ${e.paid_by}${e.created_by && e.created_by !== e.paid_by ? ` • Added by ${e.created_by}` : ""}
+          </span>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
           <strong>$${e.amount.toFixed(2)}</strong>
-          <button onclick="startEditExpense(${e.id})" 
-                  style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">
-            ✏️
-          </button>
-          <button onclick="deleteExpense(${e.id}, '${e.item.replace(/'/g, "\\'")}')" 
-                  style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">
-            ×
-          </button>
+          ${isOwner ? `
+            <button onclick="startEditExpense(${e.id})" style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">✏️</button>
+            <button onclick="deleteExpense(${e.id}, '${e.item.replace(/'/g, "\\'")}')" style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">×</button>
+          ` : ""}
         </div>
       </div>
-    `).join(""));
+    `;
+  }).join(""));
 
   }
 
