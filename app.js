@@ -233,14 +233,14 @@ function lockAppUI(msg = "") {
         </div>
     `);
 
-    // Highlight current user's seat & carpool at top of Crew tab
+    // Highlight current user at top of Crew tab
     const myInfo = friends.find(f => f.name === currentUser);
     if (myInfo) {
       setHTML("my-seat-card", `
         <div class="card highlight-card">
           <div class="row" style="border:none;padding:0;">
             <h3>My Info</h3>
-            <span class="badge">${myInfo.tenure}</span>
+            <span class="badge">Year: ${myInfo.tenure}</span>
           </div>
           <p style="color:#fff;margin-top:6px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
           <p style="color:#fff;"><strong>🛞 </strong> ${myInfo.favorite_team || "Team TBD"}</p>
@@ -255,7 +255,7 @@ function lockAppUI(msg = "") {
       <div class="card" style="${f.name === currentUser ? "border-color: var(--accent);" : ""}">
         <div class="row" style="border:none;padding:0;">
           <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
-          <span class="badge">${f.tenure}</span>
+          <span class="badge">Year: ${f.tenure}</span>
         </div>
         <p>🏎️ ${f.favorite_driver || "Driver TBD"}</p>
         <p style="margin-top:6px;">🛞 ${f.favorite_team || "Team TBD"}</p>
