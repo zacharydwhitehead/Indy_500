@@ -280,8 +280,8 @@ function lockAppUI(msg = "") {
     if (data.split) {
       const totalEl = document.getElementById("exp-total");
       const shareEl = document.getElementById("exp-share");
-      if (totalEl) totalEl.textContent = `$${data.split.total.toFixed(2)}`;
-      if (shareEl) shareEl.textContent = `$${data.split.per_person.toFixed(2)}`;
+      if (totalEl) totalEl.textContent = `$${formatMoney(data.split.total)}`;
+      if (shareEl) shareEl.textContent = `$${formatMoney(data.split.per_person)}`;
 
       const settles = data.split.settlements || [];
       const myBal = (data.split.balances || []).find(b => b.name === currentUser);
@@ -293,27 +293,28 @@ function lockAppUI(msg = "") {
 
         if (myOwed.length) {
           actionHTML = myOwed.map(s =>
-            `<p class="neg" style="margin-top:6px;">👉 You owe <strong>${s.to}</strong> $${s.amount.toFixed(2)}</p>`
+            `<p class="neg" style="margin-top:6px;">👉 You owe <strong>${s.to}</strong> $${formatMoney(s.amount)}</p>`
           ).join("");
         } else if (owedToMe.length) {
           actionHTML = owedToMe.map(s =>
-            `<p class="pos" style="margin-top:6px;">💵 <strong>${s.from}</strong> owes you $${s.amount.toFixed(2)}</p>`
+            `<p class="pos" style="margin-top:6px;">💵 <strong>${s.from}</strong> owes you $${formatMoney(s.amount)}</p>`
           ).join("");
         }
 
         const netClass = myBal.net >= 0 ? "pos" : "neg";
-        const netLabel = myBal.net >= 0 ? `+$${myBal.net.toFixed(2)} (Owed to you)` : `-$${Math.abs(myBal.net).toFixed(2)} (You owe)`;
+        const netLabel = myBal.net >= 0 ? `+$${formatMoney(myBal.net)} (Owed to you)` 
+        : `-$${formatMoney(Math.abs(myBal.net))} (You owe)`;
 
         setHTML("my-balance-card", `
           <h3>💳 My Personal Tab</h3>
-          <div class="row"><span>You Paid</span><strong>$${myBal.paid.toFixed(2)}</strong></div>
+          <div class="row"><span>You Paid</span><strong>$${formatMoney(myBal.paid)}</strong></div>
           <div class="row"><span>Net Balance</span><span class="${netClass}">${netLabel}</span></div>
           ${actionHTML}
         `);
       }
 
       setHTML("settlement-list", settles.length
-        ? settles.map(s => `<div class="row"><span><strong>${s.from}</strong> owes <strong>${s.to}</strong></span><span class="pos">$${s.amount.toFixed(2)}</span></div>`).join("")
+        ? settles.map(s => `<div class="row"><span><strong>${s.from}</strong> owes <strong>${s.to}</strong></span><span class="pos">$${formatMoney(s.amount)}</span></div>`).join("")
         : "<p>Everyone is settled up!</p>");
     }
 
@@ -331,7 +332,7 @@ function lockAppUI(msg = "") {
           </span>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
-          <strong>$${e.amount.toFixed(2)}</strong>
+          <strong>$${formatMoney(e.amount)}</strong>
           ${canModify ? `
             <button onclick="startEditExpense(${e.id})" style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">✏️</button>
             <button onclick="deleteExpense(${e.id}, '${e.item.replace(/'/g, "\\'")}')" style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">×</button>
@@ -447,6 +448,14 @@ async function deleteExpense(id, itemName) {
       if (pasted.length === 4) verifyEmailPin(pasted);
     });
   });
+
+//Format Money Amounts to Currency Style
+function formatMoney(amount) {
+    return Number(val || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    })
+}
 
 //Live Race Weekend Countdown (Saturday, May 29, 2027 at 4:00 PM EDT)
 function startRaceCountdown() {
