@@ -772,6 +772,20 @@ if (expAmountInput) {
   });
 }
 
+
+
+// --- PACKING FORM TOGGLE & EDIT ---
+function togglePackingForm(show) {
+  const fields = document.getElementById("pack-form-fields");
+  const toggleBtn = document.getElementById("pack-toggle-btn");
+  if (fields) fields.style.display = show ? "block" : "none";
+  if (toggleBtn) toggleBtn.style.display = show ? "none" : "inline-block";
+  if (show) {
+    const input = document.getElementById("pack-item");
+    if (input) input.focus();
+  }
+}
+
 function startEditPacking(id) {
   if (!cachedTripData || !cachedTripData.packing_items) return;
   const itemObj = cachedTripData.packing_items.find(p => p.id === id);
@@ -784,8 +798,8 @@ function startEditPacking(id) {
 
   document.getElementById("pack-form-title").textContent = "✏️ Edit Packing Item";
   document.getElementById("pack-submit-btn").textContent = "Save Changes";
-  document.getElementById("pack-cancel-btn").style.display = "block";
-  document.getElementById("packing-form-card").scrollIntoView({ behavior: "smooth" });
+  togglePackingForm(true);
+  document.getElementById("pack-form-fields").scrollIntoView({ behavior: "smooth" });
 }
 
 function cancelEditPacking() {
@@ -794,9 +808,9 @@ function cancelEditPacking() {
   document.getElementById("pack-qty-needed").value = "1";
   document.getElementById("pack-initial-claim-wrap").style.display = "block";
   document.getElementById("pack-initial-claim").value = "1";
-  document.getElementById("pack-form-title").textContent = "🎒 Add to Checklist";
-  document.getElementById("pack-submit-btn").textContent = "+ Add to List";
-  document.getElementById("pack-cancel-btn").style.display = "none";
+  document.getElementById("pack-form-title").textContent = "🎒 Packing List";
+  document.getElementById("pack-submit-btn").textContent = "Save to Checklist";
+  togglePackingForm(false);
 }
 
 async function submitPackingItem() {
@@ -951,6 +965,18 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(err => console.error("SW error:", err));
 }
 
+// --- GROCERY FORM TOGGLE & EDIT ---
+function toggleGroceryForm(show) {
+  const fields = document.getElementById("groc-form-fields");
+  const headerActions = document.getElementById("groc-header-actions");
+  if (fields) fields.style.display = show ? "block" : "none";
+  if (headerActions) headerActions.style.display = show ? "none" : "flex";
+  if (show) {
+    const input = document.getElementById("groc-item");
+    if (input) input.focus();
+  }
+}
+
 function startEditGrocery(id) {
   if (!cachedTripData || !cachedTripData.grocery_items) return;
   const gObj = cachedTripData.grocery_items.find(g => g.id === id);
@@ -963,8 +989,8 @@ function startEditGrocery(id) {
 
   document.getElementById("groc-form-title").textContent = "✏️ Edit Grocery Item";
   document.getElementById("groc-submit-btn").textContent = "Save Changes";
-  document.getElementById("groc-cancel-btn").style.display = "block";
-  document.getElementById("grocery-form-card").scrollIntoView({ behavior: "smooth" });
+  toggleGroceryForm(true);
+  document.getElementById("groc-form-fields").scrollIntoView({ behavior: "smooth" });
 }
 
 function cancelEditGrocery() {
@@ -974,8 +1000,8 @@ function cancelEditGrocery() {
   document.getElementById("groc-initial-claim-wrap").style.display = "block";
   document.getElementById("groc-initial-claim").value = "0";
   document.getElementById("groc-form-title").textContent = "🛒 Grocery List";
-  document.getElementById("groc-submit-btn").textContent = "+ Add to List";
-  document.getElementById("groc-cancel-btn").style.display = "none";
+  document.getElementById("groc-submit-btn").textContent = "Save to Grocery List";
+  toggleGroceryForm(false);
 }
 
 async function submitGroceryItem() {

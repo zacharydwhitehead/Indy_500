@@ -72,43 +72,68 @@
       </span>
     </div>
     
-  <div class="card" style="margin-top:14px;">
-      <h2 style="text-align: center;">🎒 Packing List</h2>
-      <div id="packing-list"></div>
-    </div>
-    <div class="card" id="packing-form-card">
-      <h3 id="pack-form-title">🎒 Add to Checklist</h3>
-      <input type="text" id="pack-item" placeholder="Item">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        <div>
-          <label style="font-size: 0.75rem; color: #94a3b8;">Total Needed</label>
-          <input type="number" id="pack-qty-needed" min="1" value="1">
+  <div class="card" id="packing-form-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+      <h3 id="pack-form-title" style="margin:0;">🎒 Packing List</h3>
+      <button type="button" id="pack-toggle-btn" onclick="togglePackingForm(true)" style="width: auto; margin:0; padding:6px 12px; font-size:0.85rem;">+ Add</button>
+    </div>  
+    
+      <!-- Collapsible Add/Edit Form (Expands directly under header) -->
+      <div id="pack-form-fields" style="display:none; margin-top:12px; padding-bottom:12px; border-bottom:1px solid #334155;">
+        <input type="text" id="pack-item" placeholder="Item (e.g., Cases of water, folding chairs)">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <div>
+            <label style="font-size:0.75rem; color:#94a3b8;">Total Needed</label>
+            <input type="number" id="pack-qty-needed" min="1" value="1">
+          </div>
+          <div id="pack-initial-claim-wrap">
+            <label style="font-size:0.75rem; color:#94a3b8;">I'm Bringing</label>
+            <input type="number" id="pack-initial-claim" min="0" value="1">
+          </div>
         </div>
-        <div id="pack-initial-claim-wrap">
-          <label style="font-size: 0.75rem; color: #94a3b8;">I'm Bringing</label>
-          <input type="number" id="pack-initial-claim" min="0" value="1">
-        </div>
+        <button id="pack-submit-btn" onclick="submitPackingItem()">Save to Checklist</button>
+        <button id="pack-cancel-btn" onclick="cancelEditPacking()" style="background:#334155;">Cancel</button>
       </div>
-      <button id="pack-submit-btn" onclick="submitPackingItem()">+ Add to List</button>
-      <button id="pack-cancel-btn" onclick="cancelEditPacking()" style="display:none; background:#334155;">Cancel Edit</button>
+
+      <!-- Checklist Items -->
+      <div id="packing-list" style="margin-top:12px;"></div>
     </div>
+
+    <!-- CREW GROCERY LIST CARD -->
     <div class="card" id="grocery-form-card">
-      <h3 id="groc-form-title">🛒 Crew Grocery List</h3>
-      <input type="text" id="groc-item" placeholder="Grocery item(s)">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-        <div>
-          <label style="font-size:0.75rem; color:#94a3b8;">Total Needed</label>
-          <input type="number" id="groc-qty-needed" min="1" value="1">
-        </div>
-        <div id="groc-initial-claim-wrap">
-          <label style="font-size:0.75rem; color:#94a3b8;">I'll Grab</label>
-          <input type="number" id="groc-initial-claim" min="0" value="0">
+      <!-- Top Header Row: Title on Left, Action Buttons on Right -->
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h3 id="groc-form-title" style="margin:0;">🛒 Crew Grocery List</h3>
+        <div id="groc-header-actions" style="display:flex; gap:6px;">
+          <button type="button" id="groc-toggle-btn" onclick="toggleGroceryForm(true)" style="width:auto; margin:0; padding:6px 12px; font-size:0.85rem;">+ Add</button>
+          <input type="file" id="receipt-camera-input" accept="image/*" capture="environment" style="display:none;" onchange="handleReceiptPhoto(event)">
+          <button type="button" id="scan-receipt-btn" onclick="document.getElementById('receipt-camera-input').click()" style="width:auto; margin:0; padding:6px 10px; font-size:0.85rem; background:#0284c7;" title="Scan Receipt">
+            📸 Receipt
+          </button>
         </div>
       </div>
-      <button id="groc-submit-btn" onclick="submitGroceryItem()">Add to Grocery List</button>
-      <button id="groc-cancel-btn" onclick="cancelEditGrocery()" style="display:none; background:#334155;">Cancel Edit</button>
-      <div id="grocery-list" style="margin-top:14px;"></div>
+
+      <!-- Collapsible Add/Edit Form (Expands directly under header) -->
+      <div id="groc-form-fields" style="display:none; margin-top:12px; padding-bottom:12px; border-bottom:1px solid #334155;">
+        <input type="text" id="groc-item" placeholder="Grocery item (e.g., Cases of beer, burger patties, buns)">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <div>
+            <label style="font-size:0.75rem; color:#94a3b8;">Total Needed</label>
+            <input type="number" id="groc-qty-needed" min="1" value="1">
+          </div>
+          <div id="groc-initial-claim-wrap">
+            <label style="font-size:0.75rem; color:#94a3b8;">I'll Grab</label>
+            <input type="number" id="groc-initial-claim" min="0" value="0">
+          </div>
+        </div>
+        <button id="groc-submit-btn" onclick="submitGroceryItem()">Save to Grocery List</button>
+        <button id="groc-cancel-btn" onclick="cancelEditGrocery()" style="background:#334155;">Cancel</button>
+      </div>
+
+      <!-- Grocery Items -->
+      <div id="grocery-list" style="margin-top:12px;"></div>
     </div>
+  </div>
   </section>
 
   <!-- TAB 2: SCHEDULE -->
@@ -117,7 +142,7 @@
     <div id="schedule-list"></div>
   </section>
 
-  <!-- TAB 3: CREW & SEATS -->
+  <!-- TAB 3: CREW -->
   <section id="tab-crew" class="tab-content">
     <!-- Directory View (Default) -->
     <div id="crew-directory-view">
