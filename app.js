@@ -855,6 +855,7 @@ function openCrewProfile(friendId) {
   const bal = (cachedTripData.split?.balances || []).find(b => b.name === person.name);
 
   const initials = (person.name || "?").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
+  const pos = person.photo_position || "50% 20%";
   const avatarHTML = person.photo_url
     ? `<img src="${person.photo_url}" alt="${person.name}" style="width:96px; height:96px; border-radius:50%; object-fit:cover; object-position:${pos}; border:3px solid var(--accent); margin:0 auto 12px; display:block;" onerror="this.style.display='none'">`
     : `<div style="width:96px; height:96px; border-radius:50%; background:#334155; color:#fff; font-size:2rem; font-weight:800; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; border:3px solid var(--accent);">${initials}</div>`;
