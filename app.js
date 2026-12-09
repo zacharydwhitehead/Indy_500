@@ -237,7 +237,7 @@ function lockAppUI(msg = "") {
       `<option value="${f.name}" ${f.name === currentUser ? "selected" : ""}>${f.name}</option>`
     ).join("");
     setHTML("pin-author", options);
-    setHTML("exp-payer", options);
+    setHTML("exp-paid-by", options);
 
     //Packing List
     const packItems = data.packing_items || [];
@@ -610,7 +610,7 @@ function toggleExpenseForm(show) {
     editingExpenseId = id;
     document.getElementById("exp-item").value = exp.item;
     document.getElementById("exp-amount").value = formatMoney(exp.amount);
-    document.getElementById("exp-payer").value = exp.paid_by;
+    document.getElementById("exp-paid-by").value = exp.paid_by;
 
     document.getElementById("exp-form-title").textContent = "✏️ Edit Expense";
     document.getElementById("exp-submit-btn").textContent = "Save Changes";
@@ -641,7 +641,7 @@ function toggleExpenseForm(show) {
     const item = document.getElementById("exp-item").value;
     const rawAmount = document.getElementById("exp-amount").value.replace(/,/g, "");
     const amount = parseFloat(rawAmount);
-    const paid_by = document.getElementById("exp-payer").value;
+    const paid_by = document.getElementById("exp-paid-by").value;
     if (!item || isNaN(amount)) return alert("Enter an item and valid amount.");
 
     const isEditing = editingExpenseId !== null;
