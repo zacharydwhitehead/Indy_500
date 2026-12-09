@@ -7,6 +7,7 @@
   let cachedTripData = null;
   let editingExpenseId = null;
   let editingPackingId = null;
+  let editingGroceryId = null;
 
 //Format Money Amounts to Currency Style
 function formatMoney(val) {
@@ -26,9 +27,9 @@ function shortName(fullName) {
 function venmoLink(handle, amount = null, note = "Indy 500 Crew") {
   if (!handle) return "";
   const clean = handle.replace(/^@+/, "").trim();
-  let url = `https://venmo.com{encodeURIComponent(clean)}`;
+  let url = `https://venmo.com/${encodeURIComponent(clean)}`;
   if (amount && amount > 0) {
-    url = `https://venmo.com{encodeURIComponent(clean)}?txn=pay&amount=${Number(amount).toFixed(2)}&note=${encodeURIComponent(note)}`;
+    url = `https://venmo.com/${encodeURIComponent(clean)}?txn=pay&amount=${Number(amount).toFixed(2)}&note=${encodeURIComponent(note)}`;
   }
   return url;
 }
@@ -38,6 +39,7 @@ function venmoLink(handle, amount = null, note = "Indy 500 Crew") {
     document.querySelectorAll("nav button").forEach(el => el.classList.remove("active"));
     document.getElementById("tab-" + tabId).classList.add("active");
     btn.classList.add("active");
+    closeCrewProfile();
   }
 
   function goToTab(tabId) {
@@ -237,7 +239,7 @@ function lockAppUI(msg = "") {
     setHTML("pin-author", options);
     setHTML("exp-payer", options);
 
-    //Packing Checklist
+    //Packing List
     const packItems = data.packing_items || [];
     setHTML("packing-list", packItems.length
         ? packItems.map(p => {
@@ -285,6 +287,66 @@ function lockAppUI(msg = "") {
     : `<p style="margin-top:6px;">No items claimed yet — add what you're bringing!</p>`
   );
 
+    //Grocery List
+    const grocItems = data.grocery_items || [];
+  setHTML("grocery-list", grocItems.length
+    ? grocItems.map(g => {
+        const claims = g.claims || {};
+        const totalClaimed = Object.values(claims).reduce((sum, n) => sum + Number(n), 0);
+        const needed = g.qty_needed || 1;
+        const myClaim = claims[currentUser] || 0;
+        const isBought = Boolean(g.purchased_by);
+        const canModify = g.added_by === currentUser || currentUser === ADMIN_NAME;
+
+        const breakdown = Object.entries(claims)
+          .map(([person, count]) => `${shortName(person)} (${count})`)
+          .join(", ");
+
+        return `
+          <div class="row" style="flex-direction:column; align-items:stretch; gap:8px; opacity:${isBought ? "0.7" : "1"};">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <strong style="${isBought ? "text-decoration:line-through; color:#94a3b8;" : ""}">${g.item}</strong>
+                ${isBought
+                  ? `<span class="badge" style="margin-left:6px; background:#14532d; color:#86efac;">✅ Bought ($${formatMoney(g.purchased_amount)})</span>`
+                  : `<span class="badge" style="margin-left:6px; background:${totalClaimed >= needed ? "#1e3a8a" : "#334155"}; color:#e2e8f0;">${totalClaimed} / ${needed} claimed</span>`
+                }<br>
+                <span style="font-size:0.75rem; color:#94a3b8;">
+                  ${isBought
+                    ? `Paid by ${shortName(g.purchased_by)} • Added to Split tab`
+                    : (breakdown ? `Claimed by: ${breakdown}` : `Added by ${shortName(g.added_by)} • Unclaimed`)
+                  }
+                </span>
+              </div>
+              ${canModify ? `
+                <div style="display:flex; gap:6px;">
+                  ${!isBought ? `<button onclick="startEditGrocery(${g.id})" style="width:auto; margin:0; padding:4px 8px; background:#334155; color:#e2e8f0; font-size:0.8rem;">✏️</button>` : ""}
+                  <button onclick="deleteGroceryItem(${g.id}, '${g.item.replace(/'/g, "\\'")}')" style="width:auto; margin:0; padding:4px 8px; background:#7f1d1d; color:#fca5a5; font-size:0.8rem;">×</button>
+                </div>
+              ` : ""}
+            </div>
+
+            ${!isBought ? `
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:#0f172a; padding:6px 10px; border-radius:8px; border:1px solid #334155;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-size:0.8rem; color:#94a3b8;">I'll get:</span>
+                  <input type="number" id="groc-claim-input-${g.id}" min="0" value="${myClaim}" style="width:58px; margin:0; padding:4px 6px; text-align:center;">
+                  <button onclick="claimGroceryItem(${g.id})" style="width:auto; margin:0; padding:5px 10px; font-size:0.8rem; background:#334155;">
+                    ${myClaim > 0 ? "Update" : "Claim"}
+                  </button>
+                </div>
+                <button onclick="markGroceryPaid(${g.id}, '${g.item.replace(/'/g, "\\'")}')" 
+                        style="width:auto; margin:0; padding:5px 10px; font-size:0.8rem; background:#15803d; color:#fff;">
+                  Paid & Add to Split 💵
+                </button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("")
+    : `<p style="margin-top:6px;">No grocery items added yet.</p>`
+  );
+
     //Schedule
     const allEvents = data.schedule || [];
     const satEvents = allEvents.filter(s => (s.day || "").toLowerCase().includes("saturday"));
@@ -330,39 +392,53 @@ function lockAppUI(msg = "") {
 
     // Highlight current user at top of Crew tab
     const myInfo = friends.find(f => f.name === currentUser);
-        setHTML("my-seat-card", myInfo ? `
-        <div class="card highlight-card">
-            <div class="crew-header">
-                ${renderAvatar(myInfo)}
-                <div style="flex:1;">
-                    <div class="row" style="border:none;padding:0;">
-                        <h3>My Info</h3>
-                        <span class="badge">Year: ${myInfo.tenure}</span>
-                    </div>
-                    <p style="color:#fff;margin-top:4px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
-                    <p style="color:#fff;"><strong>🛞 </strong> ${myInfo.favorite_team || "Team TBD"}</p>
-                    ${myInfo.venmo_handle ? `<p style="margin-top:4px;">💸 <a href="${venmoLink(myInfo.venmo_handle)}" target="_blank" rel="noopener" style="color:#60a5fa; font-weight:600;">@${myInfo.venmo_handle.replace(/^@+/, "")}</a></p>` : ""}
-                </div>
-            </div>
-        </div>
-      ` : "");      
-
-    // Full Crew List
-    setHTML("crew-list", friends.map(f => `
-      <div class="card" style="${f.name === currentUser ? "border-color: var(--accent);" : ""}">
+    setHTML("my-seat-card", myInfo ? `
+      <div class="card highlight-card" onclick="openCrewProfile(${myInfo.id})" style="cursor:pointer;">
         <div class="crew-header">
-            ${renderAvatar(f)}
-            <div style="flex:1;">  
-                <div class="row" style="border:none;padding:0;">
-                    <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
-                    <span class="badge">Year: ${f.tenure}</span>
-                </div>
-                <p>🏎️ ${f.favorite_driver || "Driver TBD"}</p>
-                <p style="margin-top:4px;">🛞 ${f.favorite_team || "Team TBD"}</p>
-                ${f.venmo_handle ? `<p style="margin-top:4px;">💸 <a href="${venmoLink(f.venmo_handle)}" target="_blank" rel="noopener" style="color:#60a5fa; font-weight:600;">Venmo: @${f.venmo_handle.replace(/^@+/, "")}</a></p>` : ""}
+          ${renderAvatar(myInfo)}
+          <div style="flex:1; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <h3>My Info <span style="font-size:0.75rem; color:#94a3b8; font-weight:normal;">(Tap to view/edit)</span></h3>
+              <p style="color:#fff;margin-top:4px;"><strong>🏎️ </strong> ${myInfo.favorite_driver || "Driver TBD"}</p>
+              <p style="color:#fff;"><strong>🛞 </strong> ${myInfo.favorite_team || "Team TBD"}</p>
             </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
+              <span class="badge">Year: ${myInfo.tenure}</span>
+              ${myInfo.venmo_handle ? `
+                <a href="${venmoLink(myInfo.venmo_handle)}" target="_blank" rel="noopener" onclick="event.stopPropagation();"
+                   style="background:#008CFF; color:#fff; padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; text-decoration:none;">
+                  💸 Venmo
+                </a>
+              ` : ""}
+            </div>
+          </div>
         </div>
-    </div>
+      </div>
+    ` : "");
+
+    // Full Crew List (Clickable cards)
+    setHTML("crew-list", friends.map(f => `
+      <div class="card" onclick="openCrewProfile(${f.id})" style="cursor:pointer; ${f.name === currentUser ? "border-color: var(--accent);" : ""}">
+        <div class="crew-header">
+          ${renderAvatar(f)}
+          <div style="flex:1; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
+              <p style="margin-top:4px;">🏎️ ${f.favorite_driver || "Driver TBD"}</p>
+              <p style="margin-top:2px;">🛞 ${f.favorite_team || "Team TBD"}</p>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
+              <span class="badge">Year: ${f.tenure}</span>
+              ${f.venmo_handle ? `
+                <a href="${venmoLink(f.venmo_handle)}" target="_blank" rel="noopener" onclick="event.stopPropagation();"
+                   style="background:#008CFF; color:#fff; padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:600; text-decoration:none;">
+                  💸 Venmo
+                </a>
+              ` : ""}
+            </div>
+          </div>
+        </div>
+      </div>
     `).join(""));
 
     // Split Summary & Personal Balance Highlight
@@ -427,7 +503,7 @@ function lockAppUI(msg = "") {
           const canConfirm = s.to === currentUser || currentUser === ADMIN_NAME;
           return `
             <div class="row">
-              <span><strong>${shortName(s.from)}</strong> pays <strong>${shortName(s.to)}</strong></span>
+              <span><strong>${shortName(s.from)}</strong> owes <strong>${shortName(s.to)}</strong></span>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="pos">$${formatMoney(s.amount)}</span>
                 ${canConfirm ? `
@@ -760,8 +836,221 @@ async function claimPackingItem(id) {
   loadTripData();
 }
 
+function openCrewProfile(friendId) {
+  if (!cachedTripData || !cachedTripData.friends) return;
+  const person = cachedTripData.friends.find(f => f.id === friendId);
+  if (!person) return;
+
+  const currentUser = localStorage.getItem(USER_STORAGE_KEY);
+  const canEdit = person.name === currentUser || currentUser === ADMIN_NAME;
+
+  // Gather items this person claimed on the packing list
+  const myClaims = (cachedTripData.packing_items || [])
+    .filter(p => p.claims && p.claims[person.name] > 0)
+    .map(p => `${p.item} (${p.claims[person.name]})`);
+
+  // Gather this person's expense balance
+  const bal = (cachedTripData.split?.balances || []).find(b => b.name === person.name);
+
+  const initials = (person.name || "?").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
+  const avatarHTML = person.photo_url
+    ? `<img src="${person.photo_url}" alt="${person.name}" style="width:96px; height:96px; border-radius:50%; object-fit:cover; border:3px solid var(--accent); margin:0 auto 12px; display:block;" onerror="this.style.display='none'">`
+    : `<div style="width:96px; height:96px; border-radius:50%; background:#334155; color:#fff; font-size:2rem; font-weight:800; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; border:3px solid var(--accent);">${initials}</div>`;
+
+  document.getElementById("profile-detail-content").innerHTML = `
+    <div class="card" style="text-align:center;">
+      ${avatarHTML}
+      <h2 style="margin-bottom:4px;">${person.name}</h2>
+      <span class="badge">Indy 500 Year: ${person.tenure || "1"}</span>
+      ${person.bio ? `<p style="color:#e2e8f0; margin-top:10px; font-style:italic;">"${person.bio}"</p>` : ""}
+
+      <div style="display:flex; gap:8px; justify-content:center; margin-top:14px;">
+        ${person.venmo_handle ? `
+          <a href="${venmoLink(person.venmo_handle)}" target="_blank" rel="noopener" 
+             style="background:#008CFF; color:#fff; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; text-decoration:none;">
+            💸 Venmo (@${person.venmo_handle.replace(/^@+/, "")})
+          </a>
+        ` : ""}
+        ${person.phone ? `
+          <a href="tel:${person.phone}" 
+             style="background:#334155; color:#fff; padding:8px 14px; border-radius:8px; font-size:0.85rem; font-weight:600; text-decoration:none;">
+            📞 Call / Text
+          </a>
+        ` : ""}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🏎️ Race Weekend Stats</h3>
+      <div class="row"><span>Favorite Driver</span><strong>${person.favorite_driver || "TBD"}</strong></div>
+      <div class="row"><span>Favorite Team</span><strong>${person.favorite_team || "TBD"}</strong></div>
+      ${bal ? `<div class="row"><span>Total Contributed</span><strong>$${formatMoney(bal.paid)}</strong></div>` : ""}
+    </div>
+
+    <div class="card">
+      <h3>🎒 Bringing to the Track</h3>
+      <p style="margin-top:6px;">${myClaims.length ? myClaims.join(" • ") : "Nothing claimed on the checklist yet."}</p>
+    </div>
+
+    ${canEdit ? `
+      <div class="card">
+        <h3>✏️ Edit ${person.name === currentUser ? "My" : person.name + "'s"} Profile</h3>
+        <label style="font-size:0.75rem; color:#94a3b8;">Favorite Driver</label>
+        <input type="text" id="prof-driver" value="${person.favorite_driver || ""}" placeholder="e.g., Josef Newgarden">
+        <label style="font-size:0.75rem; color:#94a3b8;">Favorite Team</label>
+        <input type="text" id="prof-team" value="${person.favorite_team || ""}" placeholder="e.g., Team Penske">
+        <label style="font-size:0.75rem; color:#94a3b8;">Venmo Handle (no @)</label>
+        <input type="text" id="prof-venmo" value="${person.venmo_handle || ""}" placeholder="e.g., Zach-Whitehead">
+        <button type="button" onclick="saveCrewProfile(${person.id})">Save Profile</button>
+      </div>
+    ` : ""}
+  `;
+
+  document.getElementById("crew-directory-view").style.display = "none";
+  document.getElementById("crew-profile-view").style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeCrewProfile() {
+  document.getElementById("crew-profile-view").style.display = "none";
+  document.getElementById("crew-directory-view").style.display = "block";
+}
+
+async function saveCrewProfile(friendId) {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const payload = {
+    favorite_driver: document.getElementById("prof-driver").value.trim(),
+    favorite_team: document.getElementById("prof-team").value.trim(),
+    venmo_handle: document.getElementById("prof-venmo").value.trim(),
+    phone: document.getElementById("prof-phone").value.trim(),
+    bio: document.getElementById("prof-bio").value.trim()
+  };
+
+  const res = await fetch(`${API_BASE}/api/friends/${friendId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "X-Session-Token": token },
+    body: JSON.stringify(payload)
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  if (!res.ok) return alert("Could not save profile.");
+
+  alert("Profile updated!");
+  await loadTripData();
+  openCrewProfile(friendId);
+}
+
 loadTripData();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(err => console.error("SW error:", err));
+}
+
+function startEditGrocery(id) {
+  if (!cachedTripData || !cachedTripData.grocery_items) return;
+  const gObj = cachedTripData.grocery_items.find(g => g.id === id);
+  if (!gObj) return;
+
+  editingGroceryId = id;
+  document.getElementById("groc-item").value = gObj.item;
+  document.getElementById("groc-qty-needed").value = gObj.qty_needed || 1;
+  document.getElementById("groc-initial-claim-wrap").style.display = "none";
+
+  document.getElementById("groc-form-title").textContent = "✏️ Edit Grocery Item";
+  document.getElementById("groc-submit-btn").textContent = "Save Changes";
+  document.getElementById("groc-cancel-btn").style.display = "block";
+  document.getElementById("grocery-form-card").scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelEditGrocery() {
+  editingGroceryId = null;
+  document.getElementById("groc-item").value = "";
+  document.getElementById("groc-qty-needed").value = "1";
+  document.getElementById("groc-initial-claim-wrap").style.display = "block";
+  document.getElementById("groc-initial-claim").value = "0";
+  document.getElementById("groc-form-title").textContent = "🛒 Crew Grocery List";
+  document.getElementById("groc-submit-btn").textContent = "Add to Grocery List";
+  document.getElementById("groc-cancel-btn").style.display = "none";
+}
+
+async function submitGroceryItem() {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const item = document.getElementById("groc-item").value.trim();
+  const qty_needed = parseInt(document.getElementById("groc-qty-needed").value, 10) || 1;
+  const initial_claim = parseInt(document.getElementById("groc-initial-claim").value, 10) || 0;
+  if (!item) return alert("Enter a grocery item first.");
+
+  const isEditing = editingGroceryId !== null;
+  const url = isEditing ? `${API_BASE}/api/groceries/${editingGroceryId}` : `${API_BASE}/api/groceries`;
+  const method = isEditing ? "PUT" : "POST";
+
+  const res = await fetch(url, {
+    method: method,
+    headers: { "Content-Type": "application/json", "X-Session-Token": token },
+    body: JSON.stringify({ item, qty_needed, initial_claim })
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  cancelEditGrocery();
+  loadTripData();
+}
+
+async function claimGroceryItem(id) {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const qty = parseInt(document.getElementById(`groc-claim-input-${id}`).value, 10) || 0;
+  const res = await fetch(`${API_BASE}/api/groceries/${id}/claim`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Session-Token": token },
+    body: JSON.stringify({ qty })
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  loadTripData();
+}
+
+async function markGroceryPaid(id, itemName) {
+  const input = prompt(`How much did you pay for "${itemName}"? (This will automatically log it to the Split tab under your name)`);
+  if (input === null) return;
+
+  const amount = parseFloat(input.replace(/[$,]/g, ""));
+  if (isNaN(amount) || amount <= 0) return alert("Please enter a valid dollar amount greater than $0.");
+
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const res = await fetch(`${API_BASE}/api/groceries/${id}/purchase`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Session-Token": token },
+    body: JSON.stringify({ amount })
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return alert(err.error || "Could not mark item as paid.");
+  }
+
+  alert(`Marked "${itemName}" as bought ($${formatMoney(amount)}) and added to your Split tab!`);
+  loadTripData();
+}
+
+async function deleteGroceryItem(id, itemName) {
+  if (!confirm(`Remove "${itemName}" from the grocery list?`)) return;
+
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI("Session expired.");
+
+  const res = await fetch(`${API_BASE}/api/groceries/${id}`, {
+    method: "DELETE",
+    headers: { "X-Session-Token": token }
+  });
+
+  if (res.status === 401) return lockAppUI("Session expired.");
+  loadTripData();
 }

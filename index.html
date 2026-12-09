@@ -15,7 +15,7 @@
 <body>
 
 <header>
-  <img src="2027_INDY500_LOGO.png" alt="Indy 500 Logo" style="height:52px;">
+  <a href="#hub" onclick="goToTab('hub')"><img src="2027_INDY500_LOGO.png" alt="Indy 500 Logo" style="height:52px;"></a>
   <div>
     <strong style="padding-left: 6px;">🏁 2027 CREW</strong>
     <span id="current-user-badge" class="badge user-badge" style="display:none; margin-left:6px;" onclick="switchUser()" title="Tap to switch user">
@@ -71,30 +71,9 @@
         <img src="2027_INDY500_LOGO.png" alt="Indy 500 Logo" style="height: 150px; display:block; margin:0 auto;">
       </span>
     </div>
-    <div class="card" style="text-align:left;">
-    <h3 style="text-align: center;">Welcome to the 2027 Indy 500 Crew!</h3>
-    <h4 style="text-align: center; font-style: italic;">Please add anything you feel is needed:</h4>
-    <ul style="padding-left:18px;margin-top:6px;">
-      <li>
-        <a href="#packing" onclick="document.getElementById('packing-form-card').scrollIntoView({behavior:'smooth'}); return false;" style="color:#60a5fa; font-weight:700;">🎒 Packing:</a> 
-        Collaborative checklist for the big weekend
-      </li>
-      <li>
-        <a href="#schedule" onclick="goToTab('schedule'); return false;" style="color:#60a5fa; font-weight:700;">📅 Schedule:</a> 
-        Review the plans and timing for Saturday and Sunday
-      </li>
-      <li>
-        <a href="#crew" onclick="goToTab('crew'); return false;" style="color:#60a5fa; font-weight:700;">👥 Crew:</a> 
-        View the gang-gang
-      </li>
-      <li>
-        <a href="#expenses" onclick="goToTab('expenses'); return false;" style="color:#60a5fa; font-weight:700;">💰 Expenses:</a> 
-        Settle up on any outstanding debts or request payment
-      </li>
-    </ul>
-  </div>
+    
   <div class="card" style="margin-top:14px;">
-      <h2>Packing Checklist</h2>
+      <h2 style="text-align: center;">🎒 Packing List</h2>
       <div id="packing-list"></div>
     </div>
     <div class="card" id="packing-form-card">
@@ -110,8 +89,25 @@
           <input type="number" id="pack-initial-claim" min="0" value="1">
         </div>
       </div>
-      <button id="pack-submit-btn" onclick="submitPackingItem()">Add to Crew List</button>
+      <button id="pack-submit-btn" onclick="submitPackingItem()">+ Add to List</button>
       <button id="pack-cancel-btn" onclick="cancelEditPacking()" style="display:none; background:#334155;">Cancel Edit</button>
+    </div>
+    <div class="card" id="grocery-form-card">
+      <h3 id="groc-form-title">🛒 Crew Grocery List</h3>
+      <input type="text" id="groc-item" placeholder="Grocery item(s)">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Total Needed</label>
+          <input type="number" id="groc-qty-needed" min="1" value="1">
+        </div>
+        <div id="groc-initial-claim-wrap">
+          <label style="font-size:0.75rem; color:#94a3b8;">I'll Grab</label>
+          <input type="number" id="groc-initial-claim" min="0" value="0">
+        </div>
+      </div>
+      <button id="groc-submit-btn" onclick="submitGroceryItem()">Add to Grocery List</button>
+      <button id="groc-cancel-btn" onclick="cancelEditGrocery()" style="display:none; background:#334155;">Cancel Edit</button>
+      <div id="grocery-list" style="margin-top:14px;"></div>
     </div>
   </section>
 
@@ -121,11 +117,22 @@
     <div id="schedule-list"></div>
   </section>
 
-  <!-- TAB 3: CREW  -->
+  <!-- TAB 3: CREW & SEATS -->
   <section id="tab-crew" class="tab-content">
-    <div id="my-seat-card"></div>
-    <h2>Full Crew Roster</h2>
-    <div id="crew-list"></div>
+    <!-- Directory View (Default) -->
+    <div id="crew-directory-view">
+      <div id="my-seat-card"></div>
+      <h2>Full Crew Roster (10)</h2>
+      <div id="crew-list"></div>
+    </div>
+
+    <!-- Individual Profile View (Hidden until a crew card is clicked) -->
+    <div id="crew-profile-view" style="display:none;">
+      <button type="button" onclick="closeCrewProfile()" style="width:auto; margin:0 0 12px 0; padding:8px 14px; background:#334155;">
+        ← Back to Crew
+      </button>
+      <div id="profile-detail-content"></div>
+    </div>
   </section>
 
   <!-- TAB 4: EXPENSES & SPLIT -->

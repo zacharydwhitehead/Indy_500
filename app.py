@@ -259,6 +259,12 @@ def get_trip_data():
 
     split_summary = calculate_settlements(friends, expenses, payments)
 
+    cur.execute("SELECT * FROM grocery_items ORDER BY (purchased_by IS NOT NULL) ASC, created_at DESC;")
+    grocery_items = cur.fetchall()
+    for g in grocery_items:
+        if g["purchased_amount"] is not None:
+            g["purchased_amount"] = float(g["purchased_amount"])
+
     cur.close()
     conn.close()
 
@@ -274,7 +280,8 @@ def get_trip_data():
         "expenses": expenses,
         "split": split_summary,
         "packing_items": packing_items,
-        "payments": payments
+        "payments": payments,
+        "grocery_items": grocery_items
     })
 
 @app.route("/api/packing", methods=["POST"])
@@ -479,56 +486,249 @@ def delete_expense(expense_id):
 if __name__ == "__main__":
     app.run(debug=True)
 
-    @app.route("/api/payments", methods=["POST"])
-    def record_payment():
-        current_user = get_current_user(request)
-        if not current_user:
-            return jsonify({"error": "Unauthorized"}), 401
+@app.route("/api/payments", methods=["POST"])
+def record_payment():
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
 
-        data = request.json
-        from_person = data["from"]
-        to_person = data["to"]
-        amount = Decimal(str(data["amount"]))
+    data = request.json
+    from_person = data["from"]
+    to_person = data["to"]
+    amount = Decimal(str(data["amount"]))
 
-        # Only the person receiving the money (or trip admin) can mark it paid
-        if current_user != to_person and current_user != ADMIN_NAME:
-            return jsonify({"error": "Only the recipient can mark this payment as received."}), 403
+    # Only the person receiving the money (or trip admin) can mark it paid
+    if current_user != to_person and current_user != ADMIN_NAME:
+        return jsonify({"error": "Only the recipient can mark this payment as received."}), 403
 
-        conn = get_db()
-        cur = conn.cursor()
-        cur.execute(
-            "INSERT INTO payments (from_person, to_person, amount) VALUES (%s, %s, %s) RETURNING *;",
-            (from_person, to_person, amount)
-        )
-        new_pmt = cur.fetchone()
-        conn.commit()
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO payments (from_person, to_person, amount) VALUES (%s, %s, %s) RETURNING *;",
+        (from_person, to_person, amount)
+    )
+    new_pmt = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    new_pmt["amount"] = float(new_pmt["amount"])
+    return jsonify(new_pmt), 201
+
+@app.route("/api/payments/<int:payment_id>", methods=["DELETE"])
+def delete_payment(payment_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT to_person FROM payments WHERE id = %s;", (payment_id,))
+    pmt = cur.fetchone()
+    if not pmt:
         cur.close()
         conn.close()
-        new_pmt["amount"] = float(new_pmt["amount"])
-        return jsonify(new_pmt), 201
+        return jsonify({"error": "Payment record not found"}), 404
 
-    @app.route("/api/payments/<int:payment_id>", methods=["DELETE"])
-    def delete_payment(payment_id):
-        current_user = get_current_user(request)
-        if not current_user:
-            return jsonify({"error": "Unauthorized"}), 401
-
-        conn = get_db()
-        cur = conn.cursor()
-        cur.execute("SELECT to_person FROM payments WHERE id = %s;", (payment_id,))
-        pmt = cur.fetchone()
-        if not pmt:
-            cur.close()
-            conn.close()
-            return jsonify({"error": "Payment record not found"}), 404
-
-        if pmt["to_person"] != current_user and current_user != ADMIN_NAME:
-            cur.close()
-            conn.close()
-            return jsonify({"error": "Only the recipient or admin can undo this payment."}), 403
-
-        cur.execute("DELETE FROM payments WHERE id = %s;", (payment_id,))
-        conn.commit()
+    if pmt["to_person"] != current_user and current_user != ADMIN_NAME:
         cur.close()
         conn.close()
-        return jsonify({"deleted": payment_id}), 200
+        return jsonify({"error": "Only the recipient or admin can undo this payment."}), 403
+
+    cur.execute("DELETE FROM payments WHERE id = %s;", (payment_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"deleted": payment_id}), 200
+
+@app.route("/api/friends/<int:friend_id>", methods=["PUT"])
+def update_friend_profile(friend_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT name FROM friends WHERE id = %s;", (friend_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Crew member not found"}), 404
+
+    if row["name"] != current_user and current_user != ADMIN_NAME:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "You can only edit your own profile."}), 403
+
+    data = request.json
+    cur.execute(
+        """
+        UPDATE friends 
+        SET favorite_driver = %s, favorite_team = %s, venmo_handle = %s, phone = %s
+        WHERE id = %s RETURNING *;
+        """,
+        (data.get("favorite_driver"), data.get("favorite_team"), data.get("venmo_handle"), data.get("phone"), friend_id)
+    )
+    updated = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify(updated), 200
+
+@app.route("/api/groceries", methods=["POST"])
+def add_grocery_item():
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.json
+    qty_needed = max(1, int(data.get("qty_needed", 1)))
+    initial_claim = max(0, int(data.get("initial_claim", 0)))
+    claims = {current_user: initial_claim} if initial_claim > 0 else {}
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        INSERT INTO grocery_items (item, added_by, qty_needed, claims) 
+        VALUES (%s, %s, %s, %s::jsonb) RETURNING *;
+        """,
+        (data["item"], current_user, qty_needed, json.dumps(claims))
+    )
+    new_item = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify(new_item), 201
+
+@app.route("/api/groceries/<int:item_id>", methods=["PUT"])
+def update_grocery_item(item_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.json
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT added_by FROM grocery_items WHERE id = %s;", (item_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Item not found"}), 404
+
+    if row["added_by"] != current_user and current_user != ADMIN_NAME:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Only the creator or admin can edit this item."}), 403
+
+    qty_needed = max(1, int(data.get("qty_needed", 1)))
+    cur.execute(
+        "UPDATE grocery_items SET item = %s, qty_needed = %s WHERE id = %s RETURNING *;",
+        (data["item"], qty_needed, item_id)
+    )
+    updated = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify(updated), 200
+
+@app.route("/api/groceries/<int:item_id>/claim", methods=["POST"])
+def claim_grocery_item(item_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    claim_qty = max(0, int(request.json.get("qty", 0)))
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT claims FROM grocery_items WHERE id = %s;", (item_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Item not found"}), 404
+
+    claims = row["claims"] or {}
+    if claim_qty > 0:
+        claims[current_user] = claim_qty
+    else:
+        claims.pop(current_user, None)
+
+    cur.execute(
+        "UPDATE grocery_items SET claims = %s::jsonb WHERE id = %s RETURNING *;",
+        (json.dumps(claims), item_id)
+    )
+    updated = cur.fetchone()
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify(updated), 200
+
+@app.route("/api/groceries/<int:item_id>/purchase", methods=["POST"])
+def purchase_grocery_item(item_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    amount = Decimal(str(request.json.get("amount", 0)))
+    if amount <= 0:
+        return jsonify({"error": "Enter a valid dollar amount greater than $0."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT item, purchased_by FROM grocery_items WHERE id = %s;", (item_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Item not found"}), 404
+
+    if row["purchased_by"]:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "This item was already marked as bought."}), 400
+
+    # 1. Mark grocery item as purchased
+    cur.execute(
+        "UPDATE grocery_items SET purchased_by = %s, purchased_amount = %s WHERE id = %s;",
+        (current_user, amount, item_id)
+    )
+
+    # 2. Automatically add to the shared expenses table
+    expense_label = f"Groceries: {row['item']}"
+    cur.execute(
+        "INSERT INTO expenses (item, amount, paid_by, created_by) VALUES (%s, %s, %s, %s);",
+        (expense_label, amount, current_user, current_user)
+    )
+
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"purchased": True}), 200
+
+@app.route("/api/groceries/<int:item_id>", methods=["DELETE"])
+def delete_grocery_item(item_id):
+    current_user = get_current_user(request)
+    if not current_user:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT added_by FROM grocery_items WHERE id = %s;", (item_id,))
+    row = cur.fetchone()
+    if not row:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Item not found"}), 404
+
+    if row["added_by"] != current_user and current_user != ADMIN_NAME:
+        cur.close()
+        conn.close()
+        return jsonify({"error": "Only the creator or admin can delete this item."}), 403
+
+    cur.execute("DELETE FROM grocery_items WHERE id = %s;", (item_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+    return jsonify({"deleted": item_id}), 200
