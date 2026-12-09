@@ -175,16 +175,31 @@
       <div id="settlement-list" style="margin-top:6px;"></div>
     </div>
 
-     <div class="card" id="expense-form-card">
-      <h3 id="exp-form-title">Add Race Expense</h3>
-      <input type="text" id="exp-item" placeholder="Item (e.g., Cooler ice & water)">
-      <div class="money-input-wrap">
-        <span class="currency-prefix">$</span>
-        <input type="text" id="exp-amount" inputmode="decimal" placeholder="0.00">
+     <!-- CREW EXPENSES CARD -->
+    <div class="card" id="expense-form-card">
+      <!-- Top Header Row: Title on Left, + Add Button on Right -->
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h3 id="exp-form-title" style="margin:0;">💸 Crew Expenses</h3>
+        <button type="button" id="exp-toggle-btn" onclick="toggleExpenseForm(true)" style="width:auto; margin:0; padding:6px 12px; font-size:0.85rem;">+ Add</button>
       </div>
-      <select id="exp-payer"></select>
-      <button id="exp-submit-btn" onclick="submitExpense()">Add Expense</button>
-      <button id="exp-cancel-btn" onclick="cancelEditExpense()" style="display:none; background:#334155;">Cancel Edit</button>
+
+      <!-- Collapsible Add/Edit Expense Form (Hidden by default) -->
+      <div id="exp-form-fields" style="display:none; margin-top:12px; padding-bottom:12px; border-bottom:1px solid #334155;">
+        <input type="text" id="exp-item" placeholder="What was it for? (e.g., Cooler ice, gas, tickets)">
+        <input type="text" id="exp-amount" inputmode="decimal" placeholder="Amount ($0.00)">
+        
+        <label style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:6px;">Paid By</label>
+        <select id="exp-paid-by"></select>
+
+        <label style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:6px;">Split Between</label>
+        <div id="exp-split-between" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+
+        <button id="exp-submit-btn" onclick="submitExpense()">Save Expense</button>
+        <button id="exp-cancel-btn" onclick="cancelEditExpense()" style="background:#334155;">Cancel</button>
+      </div>
+
+      <!-- Expense List -->
+      <div id="expense-list" style="margin-top:12px;"></div>
     </div>
 
     <div class="card">

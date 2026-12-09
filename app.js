@@ -590,6 +590,18 @@ function lockAppUI(msg = "") {
     loadTripData();
   }
 
+// --- EXPENSE FORM TOGGLE & EDIT ---
+function toggleExpenseForm(show) {
+  const fields = document.getElementById("exp-form-fields");
+  const toggleBtn = document.getElementById("exp-toggle-btn");
+  if (fields) fields.style.display = show ? "block" : "none";
+  if (toggleBtn) toggleBtn.style.display = show ? "none" : "inline-block";
+  if (show) {
+    const input = document.getElementById("exp-item");
+    if (input) input.focus();
+  }
+}
+  
   function startEditExpense(id) {
     if (!cachedTripData || !cachedTripData.expenses) return;
     const exp = cachedTripData.expenses.find(e => e.id === id);
@@ -604,16 +616,23 @@ function lockAppUI(msg = "") {
     document.getElementById("exp-submit-btn").textContent = "Save Changes";
     document.getElementById("exp-cancel-btn").style.display = "block";
     document.getElementById("expense-form-card").scrollIntoView({ behavior: "smooth" });
+    toggleExpenseForm(true);
   }
 
   function cancelEditExpense() {
-    editingExpenseId = null;
-    document.getElementById("exp-item").value = "";
-    document.getElementById("exp-amount").value = "";
-    document.getElementById("exp-form-title").textContent = "Add Race Expense";
-    document.getElementById("exp-submit-btn").textContent = "+ Add Expense";
-    document.getElementById("exp-cancel-btn").style.display = "none";
-  }
+  editingExpenseId = null;
+  const itemEl = document.getElementById("exp-item");
+  const amountEl = document.getElementById("exp-amount");
+  const titleEl = document.getElementById("exp-form-title");
+  const submitBtn = document.getElementById("exp-submit-btn");
+
+  if (itemEl) itemEl.value = "";
+  if (amountEl) amountEl.value = "";
+  if (titleEl) titleEl.textContent = "💸 Expense List";
+  if (submitBtn) submitBtn.textContent = "Save Expense";
+
+  toggleExpenseForm(false);
+}
 
   async function submitExpense() {
     const token = localStorage.getItem(TOKEN_STORAGE_KEY);
