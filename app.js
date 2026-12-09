@@ -383,12 +383,14 @@ function lockAppUI(msg = "") {
             .join("")
             .slice(0, 2)
             .toUpperCase();
+        const pos = f.photo_position || "50% 20%";
+        
 
         if (f.photo_url) {
-            return `<img src="${f.photo_url}" alt="${f.name}" class="crew-avatar" onerror="this.outerHTML='<div class=\\'crew-avatar-fallback\\'>${initials}</div>'">`;
-        }
+      return `<img src="${f.photo_url}" alt="${f.name}" class="crew-avatar" style="object-position: ${pos};" onerror="this.outerHTML='<div class=\\'crew-avatar-fallback\\'>${initials}</div>'">`;
+    }
     return `<div class="crew-avatar-fallback">${initials}</div>`;
-    };
+  };
 
     // Highlight current user at top of Crew tab
     const myInfo = friends.find(f => f.name === currentUser);
@@ -492,7 +494,7 @@ function lockAppUI(msg = "") {
 
         setHTML("my-balance-card", `
           <h3>💳 My Personal Tab</h3>
-          <div class="row"><span>You Paid</span><strong>$${formatMoney(myBal.paid)}</strong></div>
+          <div class="row"><span>Total Paid</span><strong>$${formatMoney(myBal.paid)}</strong></div>
           <div class="row"><span>Net Balance</span><span class="${netClass}">${netLabel}</span></div>
           ${actionHTML}
         `);
@@ -608,8 +610,8 @@ function lockAppUI(msg = "") {
     editingExpenseId = null;
     document.getElementById("exp-item").value = "";
     document.getElementById("exp-amount").value = "";
-    document.getElementById("exp-form-title").textContent = "Log New Expense";
-    document.getElementById("exp-submit-btn").textContent = "Add Expense";
+    document.getElementById("exp-form-title").textContent = "Add Race Expense";
+    document.getElementById("exp-submit-btn").textContent = "+ Add Expense";
     document.getElementById("exp-cancel-btn").style.display = "none";
   }
 
@@ -792,8 +794,8 @@ function cancelEditPacking() {
   document.getElementById("pack-qty-needed").value = "1";
   document.getElementById("pack-initial-claim-wrap").style.display = "block";
   document.getElementById("pack-initial-claim").value = "1";
-  document.getElementById("pack-form-title").textContent = "🎒 Crew Packing / Cooler Checklist";
-  document.getElementById("pack-submit-btn").textContent = "Add to Crew List";
+  document.getElementById("pack-form-title").textContent = "🎒 Add to Checklist";
+  document.getElementById("pack-submit-btn").textContent = "+ Add to List";
   document.getElementById("pack-cancel-btn").style.display = "none";
 }
 
@@ -854,7 +856,7 @@ function openCrewProfile(friendId) {
 
   const initials = (person.name || "?").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
   const avatarHTML = person.photo_url
-    ? `<img src="${person.photo_url}" alt="${person.name}" style="width:96px; height:96px; border-radius:50%; object-fit:cover; border:3px solid var(--accent); margin:0 auto 12px; display:block;" onerror="this.style.display='none'">`
+    ? `<img src="${person.photo_url}" alt="${person.name}" style="width:96px; height:96px; border-radius:50%; object-fit:cover; object-position:${pos}; border:3px solid var(--accent); margin:0 auto 12px; display:block;" onerror="this.style.display='none'">`
     : `<div style="width:96px; height:96px; border-radius:50%; background:#334155; color:#fff; font-size:2rem; font-weight:800; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; border:3px solid var(--accent);">${initials}</div>`;
 
   document.getElementById("profile-detail-content").innerHTML = `
@@ -970,8 +972,8 @@ function cancelEditGrocery() {
   document.getElementById("groc-qty-needed").value = "1";
   document.getElementById("groc-initial-claim-wrap").style.display = "block";
   document.getElementById("groc-initial-claim").value = "0";
-  document.getElementById("groc-form-title").textContent = "🛒 Crew Grocery List";
-  document.getElementById("groc-submit-btn").textContent = "Add to Grocery List";
+  document.getElementById("groc-form-title").textContent = "🛒 Grocery List";
+  document.getElementById("groc-submit-btn").textContent = "+ Add to List";
   document.getElementById("groc-cancel-btn").style.display = "none";
 }
 
