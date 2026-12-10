@@ -338,7 +338,7 @@ function lockAppUI(msg = "") {
                 </div>
                 <button onclick="markGroceryPaid(${g.id}, '${g.item.replace(/'/g, "\\'")}')" 
                         style="width:auto; margin:0; padding:5px 10px; font-size:0.8rem; background:#15803d; color:#fff;">
-                  Paid & Add to Split 💵
+                  Paid & Add to 💰 Split
                 </button>
               </div>
             ` : ""}
@@ -686,6 +686,9 @@ function toggleExpenseForm(show) {
 }
 
 async function deleteExpense(id, itemName) {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!token) return lockAppUI("Session expired. Enter PIN.")
+
     if (!confirm(`Delete "${itemName}" from expenses?`)) return;
 
     const pin = localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -697,7 +700,12 @@ async function deleteExpense(id, itemName) {
     });
 
     if (res.status === 401) return lockAppUI("❌ Wrong PIN — try again.");
-    loadTripData();
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return alert(err.error || "Could not delete expense.");
+    }
+
+    await loadTripData();
   }
 
   //4-Box PIN Auto-Advance and Paste Support
@@ -1136,7 +1144,7 @@ async function claimGroceryItem(id) {
 }
 
 async function markGroceryPaid(id, itemName) {
-  const input = prompt(`How much did you pay for "${itemName}"? (This will automatically log it to the Split tab under your name)`);
+  const input = prompt(`How much did you pay for "${itemName}"?`);
   if (input === null) return;
 
   const amount = parseFloat(input.replace(/[$,]/g, ""));

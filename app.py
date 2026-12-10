@@ -477,6 +477,19 @@ def delete_expense(expense_id):
         conn.close()
         return jsonify({"error": "Only the creator or trip admin can modify this expense."}), 403
 
+    # Reset the linked grocery item back to unpaid & editable
+    cur.execute(
+        """
+        UPDATE grocery_items
+        SET is_paid = FALSE,
+            purchased_by = NULL,
+            purchased_amount = NULL,
+            expense_id = NULL
+        WHERE expense_id = %s;
+        """,
+        (expense_id,)
+    )
+
     cur.execute("DELETE FROM expenses WHERE id = %s;", (expense_id,))
     conn.commit()
     cur.close()
