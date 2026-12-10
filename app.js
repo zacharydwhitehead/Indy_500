@@ -960,8 +960,10 @@ async function saveCrewProfile(friendId) {
 
   // Match these IDs to the exact <input> / <select> IDs in your edit form
   const payload = {
-    name: getVal("edit-profile-name"),
-    venmo: getVal("edit-profile-venmo"),
+    favorite_driver: getVal("favorite_driver"),
+    favorite_team: getVal("favorite_team"),
+    venmo: getVal("venmo_handle"),
+    phone: getVal("phone"),
     photo_url: getVal("edit-profile-photo-url") || getVal("edit-profile-photo"),
     photo_position: getVal("edit-profile-photo-pos") || getVal("edit-profile-position") || "center"
   };
