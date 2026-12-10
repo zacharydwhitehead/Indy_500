@@ -898,16 +898,21 @@ async function claimPackingItem(id) {
 }
 
 function openCrewProfile(friendId) {
-    const allExpenses = (cachedTripData && cachedTripData.expenses) ? cachedTripData.expenses : [];
+    if (!cachedTripData || !cachedTripData.friends) return;
+
+    // 1. Define `person` FIRST
+    const roster = cachedTripData.friends || cachedTripData.crew || [];
+    const person = roster.find(f => f.id === friendId);
+    const person = cachedTripData.friends.find(f => f.id === friendId);
+    if (!person) return;
+
+    // 2. Now `person.name` is safe to use
+    const allExpenses = cachedTripData.expenses || [];
     const personExpenses = allExpenses.filter(exp => exp.paid_by === person.name);
     const totalPaid = personExpenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0);
 
-  if (!cachedTripData || !cachedTripData.friends) return;
-  const person = cachedTripData.friends.find(f => f.id === friendId);
-  if (!person) return;
-
-  const currentUser = localStorage.getItem(USER_STORAGE_KEY);
-  const canEdit = person.name === currentUser || currentUser === ADMIN_NAME;
+    const currentUser = localStorage.getItem(USER_STORAGE_KEY);
+    const canEdit = person.name === currentUser || currentUser === ADMIN_NAME;
 
   // Gather items this person claimed on the packing list
   const myClaims = (cachedTripData.packing_items || [])
