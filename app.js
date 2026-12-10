@@ -222,6 +222,8 @@ function lockAppUI(msg = "") {
         lockAppUI();
       }
     }
+
+    loadImsWeather();
   }
 
   function renderData(data) {
@@ -1225,7 +1227,7 @@ async function exportGroceryList() {
     return `${status} ${g.item} (x${qty})${claimText}`;
   });
 
-  const exportText = `🏁 Indy 500 Crew Grocery List\n\n${lines.join("\n")}`;
+  const exportText = `🏁 2027 Grocery List\n\n${lines.join("\n")}`;
 
   // 1. Use native mobile Share sheet if supported (iOS Safari / Android Chrome)
   if (navigator.share) {
@@ -1247,4 +1249,111 @@ async function exportGroceryList() {
   } catch (err) {
     prompt("Copy your grocery list below:", exportText);
   }
+}
+
+async function loadImsWeather() {
+  const descEl = document.getElementById("ims-weather-desc");
+  const metaEl = document.getElementById("ims-weather-meta");
+  const tempEl = document.getElementById("ims-weather-temp");
+  const feelsEl = document.getElementById("ims-weather-feels");
+  const weekEl = document.getElementById("ims-weather-7day");
+  if (!descEl || !tempEl) return;
+
+  try {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=39.795017&longitude=-86.234566&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&current=temperature_2m,wind_speed_10m,apparent_temperature&timezone=America%2FNew_York&wind_speed_unit=mph&temperature_unit=fahrenheit&precipitation_unit=inch";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Weather fetch failed");
+    const data = await res.json();
+
+    const cur = data.current;
+    const daily = data.daily;
+    const temp = Math.round(cur.temperature_2m);
+    const feels = Math.round(cur.apparent_temperature);
+    const wind = Math.round(cur.wind_speed_10m);
+    const high = Math.round(daily.temperature_2m_max[0]);
+    const low = Math.round(daily.temperature_2m_min[0]);
+    const rainChance = daily.precipitation_probability_max[0] ?? cur.precipitation_probability ?? 0;
+
+    tempEl.textContent = `${temp}°F`;
+    feelsEl.textContent = `Feels ${feels}° • H:${high}° L:${low}°`;
+    descEl.textContent = decodeWeatherCode(cur.weather_code);
+    metaEl.textContent = `💨 Wind ${wind} mph  •  🌧️ ${rainChance}% rain`;
+
+    if (weekEl && daily.time) {
+      weekEl.innerHTML = daily.time.map((dateStr, i) => {
+        const dayLabel = i === 0
+          ? "Today"
+          : new Date(`${dateStr}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
+        const icon = decodeWeatherIcon(daily.weather_code[i]);
+        const dHigh = Math.round(daily.temperature_2m_max[i]);
+        const dLow = Math.round(daily.temperature_2m_min[i]);
+        const dRain = daily.precipitation_probability_max[i] ?? 0;
+
+        return `
+          <div style="display:grid; grid-template-columns: 52px 32px 54px 1fr; align-items:center; padding:5px 0; font-size:0.85rem; border-bottom:1px solid rgba(51,65,85,0.4);">
+            <span style="font-weight:${i === 0 ? "700" : "500"}; color:${i === 0 ? "#f8fafc" : "#cbd5e1"};">${dayLabel}</span>
+            <span style="text-align:center;">${icon}</span>
+            <span style="font-size:0.75rem; color:#38bdf8;">${dRain > 0 ? `💧${dRain}%` : ""}</span>
+            <span style="text-align:right; font-variant-numeric:tabular-nums;">
+              <strong style="color:#f8fafc;">${dHigh}°</strong> <span style="color:#64748b;">/ ${dLow}°</span>
+            </span>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch (err) {
+    console.error("IMS Weather Error:", err);
+    descEl.textContent = "Weather unavailable";
+    metaEl.textContent = "Check signal to refresh";
+  }
+}
+
+function decodeWeatherIcon(code) {
+  if (code === 0) return "☀️";
+  if (code === 1) return "🌤️";
+  if (code === 2) return "⛅";
+  if (code === 3) return "☁️";
+  if (code === 45 || code === 48) return "🌫️";
+  if (code >= 51 && code <= 55) return "🌦️";
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "🌧️";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "❄️";
+  if (code >= 95) return "⛈️";
+  return "🌤️";
+}
+
+function decodeWeatherCode(code) {
+  const map = {
+    0: "☀️ Clear Sky",
+    1: "🌤️ Mostly Clear",
+    2: "⛅ Partly Cloudy",
+    3: "☁️ Overcast",
+    45: "🌫️ Foggy",
+    48: "🌫️ Depositing Rime Fog",
+    51: "🌦️ Light Drizzle",
+    53: "🌦️ Drizzle",
+    55: "🌧️ Heavy Drizzle",
+    61: "🌧️ Light Rain",
+    63: "🌧️ Rain",
+    65: "🌧️ Heavy Rain",
+    71: "🌨️ Light Snow",
+    73: "🌨️ Snow",
+    75: "❄️ Heavy Snow",
+    80: "🌦️ Rain Showers",
+    81: "🌧️ Heavy Showers",
+    82: "⛈️ Violent Showers",
+    95: "⛈️ Thunderstorm",
+    96: "⛈️ T-Storm w/ Hail",
+    99: "⛈️ Severe T-Storm"
+  };
+  return map[code] || "🌤️ Speedway Conditions";
+}
+
+function toggleImsForecast() {
+  const weekEl = document.getElementById("ims-weather-7day");
+  const btn = document.getElementById("ims-weather-toggle-btn");
+  if (!weekEl || !btn) return;
+
+  const isHidden = weekEl.style.display === "none";
+  weekEl.style.display = isHidden ? "block" : "none";
+  btn.textContent = isHidden ? "7-Day Forecast ▴" : "7-Day Forecast ▾";
 }
