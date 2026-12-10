@@ -903,7 +903,6 @@ function openCrewProfile(friendId) {
     // 1. Define `person` FIRST
     const roster = cachedTripData.friends || cachedTripData.crew || [];
     const person = roster.find(f => f.id === friendId);
-    const person = cachedTripData.friends.find(f => f.id === friendId);
     if (!person) return;
 
     // 2. Now `person.name` is safe to use
