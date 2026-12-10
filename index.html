@@ -190,10 +190,7 @@
         <input type="text" id="exp-amount" inputmode="decimal" placeholder="Amount ($0.00)">
         
         <label style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:6px;">Paid By</label>
-        <select id="exp-paid-by"></select>
-
-        <label style="font-size:0.75rem; color:#94a3b8; display:block; margin-top:6px;">Split Between</label>
-        <div id="exp-split-between" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+        <select id="exp-paid-by" style="position:relative; z-index:10;"></select>
 
         <button id="exp-submit-btn" onclick="submitExpense()">Save Expense</button>
         <button id="exp-cancel-btn" onclick="cancelEditExpense()" style="background:#334155;">Cancel</button>

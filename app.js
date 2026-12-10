@@ -194,6 +194,7 @@ function lockAppUI(msg = "") {
       const data = await res.json();
       cachedTripData = data;
       localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp: new Date().toLocaleTimeString(), data }));
+      populatePaidByDropdown();
 
       statusEl.textContent = "Online";
       statusEl.classList.remove("offline");
@@ -596,7 +597,9 @@ function toggleExpenseForm(show) {
   const toggleBtn = document.getElementById("exp-toggle-btn");
   if (fields) fields.style.display = show ? "block" : "none";
   if (toggleBtn) toggleBtn.style.display = show ? "none" : "inline-block";
+
   if (show) {
+    populatePaidByDropdown();
     const input = document.getElementById("exp-item");
     if (input) input.focus();
   }
@@ -617,6 +620,7 @@ function toggleExpenseForm(show) {
     document.getElementById("exp-cancel-btn").style.display = "block";
     document.getElementById("expense-form-card").scrollIntoView({ behavior: "smooth" });
     toggleExpenseForm(true);
+    populatePaidByDropdown();
   }
 
   function cancelEditExpense() {
@@ -658,6 +662,28 @@ function toggleExpenseForm(show) {
     cancelEditExpense();
     loadTripData();
   }
+
+  function populatePaidByDropdown() {
+  const select = document.getElementById("exp-paid-by");
+  if (!select || !cachedTripData) return;
+
+  const roster = cachedTripData.crew || cachedTripData.friends || cachedTripData.members || [];
+  if (roster.length === 0) return;
+
+  const previousVal = select.value;
+  select.innerHTML = roster
+    .map(person => {
+      const name = typeof person === "string" ? person : person.name;
+      return `<option value="${name}">${name}</option>`;
+    })
+    .join("");
+
+  if (previousVal && roster.some(p => (p.name || p) === previousVal)) {
+    select.value = previousVal;
+  } else if (typeof currentUser !== "undefined" && currentUser) {
+    select.value = currentUser;
+  }
+}
 
 async function deleteExpense(id, itemName) {
     if (!confirm(`Delete "${itemName}" from expenses?`)) return;
@@ -1104,4 +1130,26 @@ async function deleteGroceryItem(id, itemName) {
 
   if (res.status === 401) return lockAppUI("Session expired.");
   loadTripData();
+}
+
+function populatePaidByDropdown() {
+  const select = document.getElementById("exp-paid-by");
+  if (!select || !cachedTripData) return;
+
+  const roster = cachedTripData.crew || cachedTripData.friends || cachedTripData.members || [];
+  if (roster.length === 0) return;
+
+  const previousVal = select.value;
+  select.innerHTML = roster
+    .map(person => {
+      const name = typeof person === "string" ? person : person.name;
+      return `<option value="${name}">${name}</option>`;
+    })
+    .join("");
+
+  if (previousVal && roster.some(p => (p.name || p) === previousVal)) {
+    select.value = previousVal;
+  } else if (typeof currentUser !== "undefined" && currentUser) {
+    select.value = currentUser;
+  }
 }
