@@ -470,14 +470,21 @@ function lockAppUI(msg = "") {
             return `
             <div class="row" style="margin-top:6px; padding:6px 0;">
                 <span class="neg">👉 You owe <strong>${shortName(s.to)}</strong> $${formatMoney(s.amount)}</span>
+                <div style="display:flex; gap:6px; margin-left:auto;">
                 ${payUrl ? `
                   <a href="${payUrl}" target="_blank" rel="noopener" 
                      style="background:#008CFF; color:#fff; padding:5px 10px; border-radius:6px; font-size:0.8rem; font-weight:600; text-decoration:none;">
                     Pay via Venmo
                   </a>
                 ` : ""}
+                <button type="button"
+                    onclick="markSettlementPaid('${s.from}', '${s.to}', ${Number(s.amount).toFixed(2)})"
+                    style="width:auto; margin:0; background:#16a34a; color:#fff; padding:5px 10px; border-radius:6px; font-size:0.8rem; font-weight:600;">
+                    Mark Paid ✓
+                  </button>
               </div>
-            `;
+            </div>
+        `;
           }).join("");
         } else if (owedToMe.length) {
           actionHTML = owedToMe.map(s => `
@@ -524,7 +531,7 @@ function lockAppUI(msg = "") {
       : "<p>Everyone is settled up!</p>");
     }
 
-    // Receipts with Edit and Delete buttons
+    // Expenses with Edit and Delete buttons
     setHTML("expense-list", (data.expenses || []).map(e => {
     const owner = e.created_by || e.paid_by;
     const canModify = owner === currentUser || currentUser === ADMIN_NAME;
@@ -851,7 +858,7 @@ function startEditPacking(id) {
   document.getElementById("pack-qty-needed").value = itemObj.qty_needed || 1;
   document.getElementById("pack-initial-claim-wrap").style.display = "none";
 
-  document.getElementById("pack-form-title").textContent = "✏️ Edit Packing Item";
+  document.getElementById("pack-form-title").textContent = "✏️ Edit Item";
   document.getElementById("pack-submit-btn").textContent = "Save Changes";
   togglePackingForm(true);
   document.getElementById("pack-form-fields").scrollIntoView({ behavior: "smooth" });
@@ -864,7 +871,7 @@ function cancelEditPacking() {
   document.getElementById("pack-initial-claim-wrap").style.display = "block";
   document.getElementById("pack-initial-claim").value = "1";
   document.getElementById("pack-form-title").textContent = "🎒 Packing List";
-  document.getElementById("pack-submit-btn").textContent = "Save to Checklist";
+  document.getElementById("pack-submit-btn").textContent = "+ Add to List";
   togglePackingForm(false);
 }
 

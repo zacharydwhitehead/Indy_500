@@ -282,7 +282,7 @@ def get_trip_data():
         "packing_items": packing_items,
         "payments": payments,
         "grocery_items": grocery_items
-    })
+    }), 200
 
 @app.route("/api/packing", methods=["POST"])
 def add_packing_item():
