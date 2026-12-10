@@ -958,14 +958,10 @@ async function saveCrewProfile(friendId) {
     return el ? el.value.trim() : "";
   };
 
-  // Match these IDs to the exact <input> / <select> IDs in your edit form
   const payload = {
-    favorite_driver: getVal("favorite_driver"),
-    favorite_team: getVal("favorite_team"),
-    venmo: getVal("venmo_handle"),
-    phone: getVal("phone"),
-    photo_url: getVal("edit-profile-photo-url") || getVal("edit-profile-photo"),
-    photo_position: getVal("edit-profile-photo-pos") || getVal("edit-profile-position") || "center"
+    favorite_driver: getVal("prof-driver"),
+    favorite_team: getVal("prof-team"),
+    venmo_handle: getVal("prof-venmo").replace(/^@/, "")
   };
 
   const res = await fetch(`${API_BASE}/api/friends/${friendId}`, {

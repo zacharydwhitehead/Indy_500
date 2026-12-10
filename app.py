@@ -567,7 +567,7 @@ def update_friend_profile(friend_id):
         SET favorite_driver = %s, favorite_team = %s, venmo_handle = %s, phone = %s
         WHERE id = %s RETURNING *;
         """,
-        (data.get("favorite_driver"), data.get("favorite_team"), data.get("venmo_handle"), data.get("phone"), friend_id)
+        (data.get("favorite_driver"), data.get("favorite_team"), data.get("venmo_handle"), friend_id)
     )
     updated = cur.fetchone()
     conn.commit()
