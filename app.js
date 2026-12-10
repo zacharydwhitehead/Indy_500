@@ -494,7 +494,7 @@ function lockAppUI(msg = "") {
         : `-$${formatMoney(Math.abs(myBal.net))} (You owe)`;
 
         setHTML("my-balance-card", `
-          <h3>💳 My Personal Tab</h3>
+          <h3>💳 My Tab</h3>
           <div class="row"><span>Total Paid</span><strong>$${formatMoney(myBal.paid)}</strong></div>
           <div class="row"><span>Net Balance</span><span class="${netClass}">${netLabel}</span></div>
           ${actionHTML}
@@ -898,6 +898,10 @@ async function claimPackingItem(id) {
 }
 
 function openCrewProfile(friendId) {
+    const allExpenses = (cachedTripData && cachedTripData.expenses) ? cachedTripData.expenses : [];
+    const personExpenses = allExpenses.filter(exp => exp.paid_by === person.name);
+    const totalPaid = personExpenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0);
+
   if (!cachedTripData || !cachedTripData.friends) return;
   const person = cachedTripData.friends.find(f => f.id === friendId);
   if (!person) return;
@@ -943,7 +947,7 @@ function openCrewProfile(friendId) {
     </div>
 
     <div class="card">
-      <h3>🏎️ Race Weekend Stats</h3>
+      <h3>🏎️ Stats</h3>
       <div class="row"><span>Favorite Driver</span><strong>${person.favorite_driver || "TBD"}</strong></div>
       <div class="row"><span>Favorite Team</span><strong>${person.favorite_team || "TBD"}</strong></div>
       ${bal ? `<div class="row"><span>Total Contributed</span><strong>$${formatMoney(bal.paid)}</strong></div>` : ""}
@@ -953,6 +957,25 @@ function openCrewProfile(friendId) {
       <h3>🎒 Bringing to the Track</h3>
       <p style="margin-top:6px;">${myClaims.length ? myClaims.join(" • ") : "Nothing claimed on the checklist yet."}</p>
     </div>
+
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0;">💰 Expenses Paid (${personExpenses.length})</h3>
+          <span style="font-weight:700; color:#38bdf8;">$${totalPaid.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+        </div>
+        ${personExpenses.length === 0
+          ? `<p style="color:#94a3b8; font-size:0.9rem; margin:0;">No expenses logged yet.</p>`
+          : personExpenses.map(exp => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #334155;">
+                <div>
+                  <div style="font-weight:600;">${exp.item}</div>
+                  ${exp.created_at ? `<div style="font-size:0.75rem; color:#94a3b8;">${new Date(exp.created_at).toLocaleDateString()}</div>` : ""}
+                </div>
+                <div style="font-weight:600; color:#f8fafc;">$${(parseFloat(exp.amount) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              </div>
+            `).join("")
+        }
+      </div>
 
     ${canEdit ? `
       <div class="card">
@@ -1132,6 +1155,7 @@ async function deleteGroceryItem(id, itemName) {
   loadTripData();
 }
 
+// --- EXPENSE PAID BY DROPDOWN ---
 function populatePaidByDropdown() {
   const select = document.getElementById("exp-paid-by");
   if (!select || !cachedTripData) return;

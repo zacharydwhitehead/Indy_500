@@ -15,6 +15,7 @@
 </head>
 <body>
 
+<!-- HEADER for ENTIRE APP -->
 <header>
   <a href="#hub" onclick="goToTab('hub')"><img src="2027_INDY500_LOGO.png" alt="Indy 500 Logo" style="height:52px;"></a>
   <div>
@@ -148,7 +149,7 @@
     <!-- Directory View (Default) -->
     <div id="crew-directory-view">
       <div id="my-seat-card"></div>
-      <h2>Full Crew Roster (10)</h2>
+      <h2>Crew Roster (10)</h2>
       <div id="crew-list"></div>
     </div>
 
@@ -166,7 +167,7 @@
     <div class="card highlight-card" id="my-balance-card"></div>
 
     <div class="card">
-      <h2>Group Tab Summary</h2>
+      <h2>Group Summary</h2>
       <div class="row"><span>Total Spent</span><strong id="exp-total">$0.00</strong></div>
       <div class="row"><span>Per Person (10)</span><strong id="exp-share">$0.00</strong></div>
     </div>
@@ -180,7 +181,7 @@
     <div class="card" id="expense-form-card">
       <!-- Top Header Row: Title on Left, + Add Button on Right -->
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <h3 id="exp-form-title" style="margin:0;">💸 Crew Expenses</h3>
+        <h3 id="exp-form-title" style="margin:0;">💲 Expenses</h3>
         <button type="button" id="exp-toggle-btn" onclick="toggleExpenseForm(true)" style="width:auto; margin:0; padding:6px 12px; font-size:0.85rem;">+ Add</button>
       </div>
 
@@ -201,10 +202,6 @@
     </div>
 
     <div class="card">
-      <h3>Recent Receipts</h3>
-      <div id="expense-list"></div>
-    </div>
-    <div class="card">
       <h3>✅ Settlement History</h3>
       <div id="payment-history-list" style="margin-top:6px;"></div>
     </div>
@@ -219,6 +216,7 @@
   <button onclick="switchTab('expenses', this)">💰 Split</button>
 </nav>
 
+<!-- RUN JAVASCRIPT (app.js) -->
 <script src="app.js"></script>
 </body>
 </html>
