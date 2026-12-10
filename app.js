@@ -952,13 +952,14 @@ function openCrewProfile(friendId) {
 
     <div class="card">
       <h3>🏎️ Stats</h3>
+      <div class="row"><span>First Race Attended</span><strong>${person.first_year_attended || "TBD"}</strong></div>
       <div class="row"><span>Favorite Driver</span><strong>${person.favorite_driver || "TBD"}</strong></div>
       <div class="row"><span>Favorite Team</span><strong>${person.favorite_team || "TBD"}</strong></div>
-      ${bal ? `<div class="row"><span>Total Contributed</span><strong>$${formatMoney(bal.paid)}</strong></div>` : ""}
+
     </div>
 
     <div class="card">
-      <h3>🎒 Bringing to the Track</h3>
+      <h3>🎒 Bringing to the Track (${myClaims.length})</h3>
       <p style="margin-top:6px;">${myClaims.length ? myClaims.join(" • ") : "Nothing claimed on the checklist yet."}</p>
     </div>
 
@@ -982,7 +983,11 @@ function openCrewProfile(friendId) {
       </div>
 
     ${canEdit ? `
-      <div class="card">
+        <button type="button" id="prof-edit-toggle-btn" onclick="toggleProfileEdit(true)" style="margin-bottom:12px;">
+        ✏️ Edit ${person.name === currentUser ? "My" : person.name + "'s"} Profile
+        </button>
+
+      <div class="card" id="prof-edit-card" style="display: none;">
         <h3>✏️ Edit ${person.name === currentUser ? "My" : person.name + "'s"} Profile</h3>
         <label style="font-size:0.75rem; color:#94a3b8;">Favorite Driver</label>
         <input type="text" id="prof-driver" value="${person.favorite_driver || ""}" placeholder="e.g., Josef Newgarden">
@@ -991,6 +996,7 @@ function openCrewProfile(friendId) {
         <label style="font-size:0.75rem; color:#94a3b8;">Venmo Handle (no @)</label>
         <input type="text" id="prof-venmo" value="${person.venmo_handle || ""}" placeholder="e.g., Zach-Whitehead">
         <button type="button" onclick="saveCrewProfile(${person.id})">Save Profile</button>
+        <button type="button" onclick="toggleProfileEdit(false)" style="background:#334155;">Cancel</button>
       </div>
     ` : ""}
   `;
@@ -1032,6 +1038,17 @@ async function saveCrewProfile(friendId) {
   alert("Profile updated!");
   await loadTripData();
   openCrewProfile(friendId);
+}
+
+function toggleProfileEdit(show) {
+  const card = document.getElementById("prof-edit-card");
+  const toggleBtn = document.getElementById("prof-edit-toggle-btn");
+  if (card) card.style.display = show ? "block" : "none";
+  if (toggleBtn) toggleBtn.style.display = show ? "none" : "block";
+  if (show) {
+    const input = document.getElementById("prof-driver");
+    if (input) input.focus();
+  }
 }
 
 loadTripData();
