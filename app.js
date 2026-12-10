@@ -953,14 +953,17 @@ function closeCrewProfile() {
 }
 
 async function saveCrewProfile(friendId) {
-  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-  if (!token) return lockAppUI("Session expired.");
+  const getVal = (id) => {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : "";
+  };
 
+  // Match these IDs to the exact <input> / <select> IDs in your edit form
   const payload = {
-    favorite_driver: document.getElementById("prof-driver").value.trim(),
-    favorite_team: document.getElementById("prof-team").value.trim(),
-    venmo_handle: document.getElementById("prof-venmo").value.trim(),
-    phone: document.getElementById("prof-phone").value.trim()
+    name: getVal("edit-profile-name"),
+    venmo: getVal("edit-profile-venmo"),
+    photo_url: getVal("edit-profile-photo-url") || getVal("edit-profile-photo"),
+    photo_position: getVal("edit-profile-photo-pos") || getVal("edit-profile-position") || "center"
   };
 
   const res = await fetch(`${API_BASE}/api/friends/${friendId}`, {
