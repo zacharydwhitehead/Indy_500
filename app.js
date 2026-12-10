@@ -58,6 +58,7 @@ function getDriverCarBadge(driverName) {
       </div>
     `;
   }
+}
 
 function getDriverCarPill(driverName) {
   if (!driverName) return "";
@@ -82,7 +83,6 @@ function getDriverCarPill(driverName) {
       <div style="font-size:1.4rem;">🏎️</div>
     </div>
   `;
-}
 
 //Format Money Amounts to Currency Style
 function formatMoney(val) {
