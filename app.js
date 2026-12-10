@@ -960,8 +960,7 @@ async function saveCrewProfile(friendId) {
     favorite_driver: document.getElementById("prof-driver").value.trim(),
     favorite_team: document.getElementById("prof-team").value.trim(),
     venmo_handle: document.getElementById("prof-venmo").value.trim(),
-    phone: document.getElementById("prof-phone").value.trim(),
-    bio: document.getElementById("prof-bio").value.trim()
+    phone: document.getElementById("prof-phone").value.trim()
   };
 
   const res = await fetch(`${API_BASE}/api/friends/${friendId}`, {
