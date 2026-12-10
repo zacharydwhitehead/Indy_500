@@ -9,6 +9,81 @@
   let editingPackingId = null;
   let editingGroceryId = null;
 
+const INDY_CAR_DRIVERS = {
+  "josef newgarden":    { num: "2",  team: "Team Penske",            engine: "Chevy", bg: "#dc2626", fg: "#ffffff", accent: "#f8fafc" },
+  "scott mclaughlin":   { num: "3",  team: "Team Penske",            engine: "Chevy", bg: "#facc15", fg: "#0f172a", accent: "#dc2626" },
+  "josh pierson":       { num: "4",  team: "A.J. Foyt Enterprises",  engine: "Chevy", bg: "#1e3a8a", fg: "#ffffff", accent: "#ef4444" },
+  "pato o'ward":        { num: "5",  team: "Arrow McLaren",          engine: "Chevy", bg: "#ff6b00", fg: "#0f172a", accent: "#0284c7" },
+  "pato oward":         { num: "5",  team: "Arrow McLaren",          engine: "Chevy", bg: "#ff6b00", fg: "#0f172a", accent: "#0284c7" },
+  "scott dixon":        { num: "6",  team: "Arrow McLaren",          engine: "Chevy", bg: "#ff6b00", fg: "#ffffff", accent: "#0f172a" },
+  "felix rosenqvist":   { num: "7",  team: "Arrow McLaren",          engine: "Chevy", bg: "#ff6b00", fg: "#0f172a", accent: "#38bdf8" },
+  "kyffin simpson":     { num: "8",  team: "Chip Ganassi Racing",    engine: "Honda", bg: "#0284c7", fg: "#ffffff", accent: "#facc15" },
+  "christian lundgaard":{ num: "9",  team: "Chip Ganassi Racing",    engine: "Honda", bg: "#dc2626", fg: "#ffffff", accent: "#f97316" },
+  "alex palou":         { num: "10", team: "Chip Ganassi Racing",    engine: "Honda", bg: "#facc15", fg: "#dc2626", accent: "#dc2626" },
+  "álex palou":         { num: "10", team: "Chip Ganassi Racing",    engine: "Honda", bg: "#facc15", fg: "#dc2626", accent: "#dc2626" },
+  "david malukas":      { num: "12", team: "Team Penske",            engine: "Chevy", bg: "#0f172a", fg: "#ffffff", accent: "#dc2626" },
+  "santino ferrucci":   { num: "14", team: "A.J. Foyt Enterprises",  engine: "Chevy", bg: "#dc2626", fg: "#ffffff", accent: "#f8fafc" },
+  "dennis hauger":      { num: "14", team: "A.J. Foyt Enterprises",  engine: "Chevy", bg: "#1d4ed8", fg: "#ffffff", accent: "#facc15" },
+  "graham rahal":       { num: "15", team: "Rahal Letterman Lanigan",engine: "Honda", bg: "#16a34a", fg: "#ffffff", accent: "#f8fafc" },
+  "alex dunne":         { num: "18", team: "Dale Coyne Racing",      engine: "Honda", bg: "#1e293b", fg: "#38bdf8", accent: "#38bdf8" },
+  "nikita johnson":     { num: "19", team: "Dale Coyne Racing",      engine: "Honda", bg: "#1e293b", fg: "#facc15", accent: "#facc15" },
+  "alexander rossi":    { num: "20", team: "Ed Carpenter Racing",    engine: "Chevy", bg: "#0284c7", fg: "#ffffff", accent: "#f97316" },
+  "christian rasmussen":{ num: "21", team: "Ed Carpenter Racing",    engine: "Chevy", bg: "#f97316", fg: "#ffffff", accent: "#0284c7" },
+  "colton herta":       { num: "22", team: "Team Penske (Indy 500)", engine: "Chevy", bg: "#facc15", fg: "#dc2626", accent: "#dc2626" },
+  "conor daly":         { num: "24", team: "Dreyer & Reinbold",      engine: "Honda", bg: "#1d4ed8", fg: "#ffffff", accent: "#f97316" },
+  "will power":         { num: "26", team: "Andretti Global",        engine: "Honda", bg: "#facc15", fg: "#0f172a", accent: "#dc2626" },
+  "kyle kirkwood":      { num: "27", team: "Andretti Global",        engine: "Honda", bg: "#db2777", fg: "#ffffff", accent: "#0f172a" },
+  "marcus ericsson":    { num: "28", team: "Andretti Global",        engine: "Honda", bg: "#0284c7", fg: "#ffffff", accent: "#facc15" },
+  "ryan hunter-reay":   { num: "31", team: "Arrow McLaren (Indy 500)",engine: "Chevy", bg: "#ff6b00", fg: "#ffffff", accent: "#0f172a" },
+  "louis foster":       { num: "45", team: "Rahal Letterman Lanigan",engine: "Honda", bg: "#0f172a", fg: "#38bdf8", accent: "#38bdf8" },
+  "marcus armstrong":   { num: "60", team: "Meyer Shank Racing",     engine: "Honda", bg: "#db2777", fg: "#ffffff", accent: "#0f172a" },
+  "mick schumacher":    { num: "66", team: "Meyer Shank Racing",     engine: "Honda", bg: "#e11d48", fg: "#ffffff", accent: "#f8fafc" },
+  "rinus veekay":       { num: "76", team: "Juncos Hollinger Racing",engine: "Chevy", bg: "#16a34a", fg: "#ffffff", accent: "#f8fafc" },
+  "nolan siegel":       { num: "77", team: "Juncos Hollinger Racing",engine: "Chevy", bg: "#16a34a", fg: "#0f172a", accent: "#facc15" }
+};
+
+function getDriverCarBadge(driverName) {
+  if (!driverName) return "";
+  const key = driverName.trim().toLowerCase();
+  const car = INDY_CAR_DRIVERS[key] || Object.entries(INDY_CAR_DRIVERS).find(([k]) => key.includes(k) || k.includes(key))?.[1];
+
+  if (!car) {
+    return `
+      <div style="display:flex; align-items:center; gap:10px; background:rgba(30,41,59,0.8); border:1px solid #334155; border-radius:10px; padding:10px 12px; margin-top:10px;">
+        <div style="font-size:1.5rem;">🏎️</div>
+        <div>
+          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Backing Driver</div>
+          <div style="font-weight:700; font-size:0.95rem; color:#f8fafc;">${driverName}</div>
+        </div>
+      </div>
+    `;
+  }
+
+function getDriverCarPill(driverName) {
+  if (!driverName) return "";
+  const key = driverName.trim().toLowerCase();
+  const car = INDY_CAR_DRIVERS[key] || Object.entries(INDY_CAR_DRIVERS).find(([k]) => key.includes(k) || k.includes(key))?.[1];
+  if (!car) return "";
+
+  return `<span style="display:inline-block; background:${car.bg}; color:${car.fg}; border:1px solid ${car.accent}; padding:1px 6px; border-radius:4px; font-weight:800; font-size:0.75rem; font-style:italic; margin-left:6px; vertical-align:middle;">#${car.num}</span>`;
+}
+
+  return `
+    <div style="display:flex; align-items:center; gap:12px; background:linear-gradient(135deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95)); border:1px solid ${car.accent}; border-radius:10px; padding:10px 12px; margin-top:10px;">
+      <!-- Styled IndyCar Number Plate -->
+      <div style="min-width:48px; height:48px; border-radius:8px; background:${car.bg}; color:${car.fg}; border:2px solid ${car.accent}; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1.35rem; font-style:italic; letter-spacing:-0.03em; box-shadow:0 2px 8px rgba(0,0,0,0.35);">
+        #${car.num}
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">2027 IndyCar Entry</div>
+        <div style="font-weight:700; font-size:1rem; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${driverName}</div>
+        <div style="font-size:0.8rem; color:#cbd5e1;">${car.team} • ${car.engine}</div>
+      </div>
+      <div style="font-size:1.4rem;">🏎️</div>
+    </div>
+  `;
+}
+
 //Format Money Amounts to Currency Style
 function formatMoney(val) {
     return Number(val || 0).toLocaleString("en-US", {
@@ -369,11 +444,11 @@ function lockAppUI(msg = "") {
     setHTML("schedule-list", `
         <div class="schedule-columns">
             <div class="schedule-col">
-                <h3>🏎️ Saturday</h3>
+                <h3>🏎️ Saturday, May 29th, 2027</h3>
                 ${renderEventCards(satEvents)}
             </div>
             <div class="schedule-col">
-                <h3>🏁 Sunday (Race Day)</h3>
+                <h3>🏁 Sunday, May 30th, 2027</h3>
                 ${renderEventCards(sunEvents)}
             </div>
         </div>
@@ -428,7 +503,9 @@ function lockAppUI(msg = "") {
           ${renderAvatar(f)}
           <div style="flex:1; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div>
-              <strong>${f.name} ${f.name === currentUser ? "(You)" : ""}</strong>
+              <div style="font-weight:700; font-size:1rem;">
+                ${f.name}${getDriverCarPill(f.favorite_driver)}
+            </div>
               <p style="margin-top:4px;">🏎️ ${f.favorite_driver || "Driver TBD"}</p>
               <p style="margin-top:2px;">🛞 ${f.favorite_team || "Team TBD"}</p>
             </div>
@@ -965,6 +1042,7 @@ function openCrewProfile(friendId) {
           </a>
         ` : ""}
       </div>
+      ${getDriverCarBadge(person.favorite_driver)}
     </div>
 
     <div class="card">
@@ -1007,7 +1085,27 @@ function openCrewProfile(friendId) {
       <div class="card" id="prof-edit-card" style="display: none;">
         <h3>✏️ Edit ${person.name === currentUser ? "My" : person.name + "'s"} Profile</h3>
         <label style="font-size:0.75rem; color:#94a3b8;">Favorite Driver</label>
-        <input type="text" id="prof-driver" value="${person.favorite_driver || ""}" placeholder="e.g., Josef Newgarden">
+        <input type="text" id="prof-driver" list="indy-drivers-list" value="${person.favorite_driver || ""}" placeholder="e.g., Josef Newgarden">
+        <datalist id="indy-drivers-list">
+            <option value="Alex Palou">
+            <option value="Josef Newgarden">
+            <option value="Pato O'Ward">
+            <option value="Scott Dixon">
+            <option value="Scott McLaughlin">
+            <option value="Kyle Kirkwood">
+            <option value="Will Power">
+            <option value="Colton Herta">
+            <option value="Marcus Ericsson">
+            <option value="Christian Lundgaard">
+            <option value="Felix Rosenqvist">
+            <option value="Alexander Rossi">
+            <option value="Graham Rahal">
+            <option value="Conor Daly">
+            <option value="David Malukas">
+            <option value="Santino Ferrucci">
+            <option value="Rinus VeeKay">
+            <option value="Mick Schumacher">
+        </datalist>
         <label style="font-size:0.75rem; color:#94a3b8;">Favorite Team</label>
         <input type="text" id="prof-team" value="${person.favorite_team || ""}" placeholder="e.g., Team Penske">
         <label style="font-size:0.75rem; color:#94a3b8;">Venmo Handle (no @)</label>
