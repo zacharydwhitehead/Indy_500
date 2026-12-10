@@ -1206,3 +1206,45 @@ function populatePaidByDropdown() {
     select.value = currentUser;
   }
 }
+
+async function exportGroceryList() {
+  const items = (cachedTripData && (cachedTripData.grocery_items || cachedTripData.groceries)) || [];
+  if (!items.length) return alert("Grocery list is empty!");
+
+  const lines = items.map(g => {
+    const qty = g.qty_needed || g.quantity || 1;
+    const status = g.is_paid ? `✅ Paid (${g.paid_by || "Done"})` : "⬜";
+    
+    // Format claims if your object stores a claims array or object
+    let claimText = "";
+    if (Array.isArray(g.claims) && g.claims.length) {
+      const summary = g.claims.map(c => `${c.user_name || c.name} x${c.qty}`).join(", ");
+      claimText = ` [${summary}]`;
+    }
+
+    return `${status} ${g.item} (x${qty})${claimText}`;
+  });
+
+  const exportText = `🏁 Indy 500 Crew Grocery List\n\n${lines.join("\n")}`;
+
+  // 1. Use native mobile Share sheet if supported (iOS Safari / Android Chrome)
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: "Indy 500 Crew Grocery List",
+        text: exportText
+      });
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return; // User closed share menu
+    }
+  }
+
+  // 2. Fallback: Copy straight to clipboard (Desktop or unsupported browsers)
+  try {
+    await navigator.clipboard.writeText(exportText);
+    alert("📋 Grocery list copied to clipboard! Paste it into Notes, Reminders, or Messages.");
+  } catch (err) {
+    prompt("Copy your grocery list below:", exportText);
+  }
+}
