@@ -47,27 +47,17 @@ function getDriverCarBadge(driverName) {
   const key = driverName.trim().toLowerCase();
   const car = INDY_CAR_DRIVERS[key] || Object.entries(INDY_CAR_DRIVERS).find(([k]) => key.includes(k) || k.includes(key))?.[1];
 
-  if (!car) {
-    return `
-      <div style="display:flex; align-items:center; gap:10px; background:rgba(30,41,59,0.8); border:1px solid #334155; border-radius:10px; padding:10px 12px; margin-top:10px;">
-        <div style="font-size:1.5rem;">🏎️</div>
-        <div>
-          <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Backing Driver</div>
-          <div style="font-weight:700; font-size:0.95rem; color:#f8fafc;">${driverName}</div>
-        </div>
-      </div>
-    `;
-  }
-}
-
-function getDriverCarPill(driverName) {
-  if (!driverName) return "";
-  const key = driverName.trim().toLowerCase();
-  const car = INDY_CAR_DRIVERS[key] || Object.entries(INDY_CAR_DRIVERS).find(([k]) => key.includes(k) || k.includes(key))?.[1];
-  if (!car) return "";
-
-  return `<span style="display:inline-block; background:${car.bg}; color:${car.fg}; border:1px solid ${car.accent}; padding:1px 6px; border-radius:4px; font-weight:800; font-size:0.75rem; font-style:italic; margin-left:6px; vertical-align:middle;">#${car.num}</span>`;
-}
+    if (!car) {
+        return `
+            <div style="display:flex; align-items:center; gap:10px; background:rgba(30,41,59,0.8); border:1px solid #334155; border-radius:10px; padding:10px 12px; margin-top:10px;">
+                <div style="font-size:1.5rem;">🏎️</div>
+                <div>
+                    <div style="font-size:0.7rem; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Backing Driver</div>
+                    <div style="font-weight:700; font-size:0.95rem; color:#f8fafc;">${driverName}</div>
+                </div>
+            </div>
+        `;
+    }
 
   return `
     <div style="display:flex; align-items:center; gap:12px; background:linear-gradient(135deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95)); border:1px solid ${car.accent}; border-radius:10px; padding:10px 12px; margin-top:10px;">
@@ -83,6 +73,16 @@ function getDriverCarPill(driverName) {
       <div style="font-size:1.4rem;">🏎️</div>
     </div>
   `;
+}
+
+function getDriverCarPill(driverName) {
+  if (!driverName) return "";
+  const key = driverName.trim().toLowerCase();
+  const car = INDY_CAR_DRIVERS[key] || Object.entries(INDY_CAR_DRIVERS).find(([k]) => key.includes(k) || k.includes(key))?.[1];
+  if (!car) return "";
+
+  return `<span style="display:inline-block; background:${car.bg}; color:${car.fg}; border:1px solid ${car.accent}; padding:1px 6px; border-radius:4px; font-weight:800; font-size:0.75rem; font-style:italic; margin-left:6px; vertical-align:middle;">#${car.num}</span>`;
+}
 
 //Format Money Amounts to Currency Style
 function formatMoney(val) {
