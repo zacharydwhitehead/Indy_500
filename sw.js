@@ -1,4 +1,4 @@
-const CACHE_NAME = "indy500-pwa-v16";
+const CACHE_NAME = "indy500-pwa-v17";
 const ASSETS = [
   "./",
   "./index.html",
