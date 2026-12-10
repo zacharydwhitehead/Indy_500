@@ -307,3 +307,15 @@
   margin-top: 0;
   padding-left: 26px;
 }
+
+select, #exp-paid-by {
+  -webkit-appearance: menulist !important;
+  appearance: menulist !important;
+  font-size: 16px !important; /* Prevents iOS auto-zoom & ensures touch target works */
+  pointer-events: auto !important;
+  user-select: auto !important;
+  -webkit-user-select: auto !important;
+  position: relative;
+  z-index: 20;
+  min-height: 44px; /* Apple HIG minimum mobile tap target */
+}
