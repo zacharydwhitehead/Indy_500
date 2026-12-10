@@ -953,6 +953,9 @@ function closeCrewProfile() {
 }
 
 async function saveCrewProfile(friendId) {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!token) return lockAppUI();
+    
   const getVal = (id) => {
     const el = document.getElementById(id);
     return el ? el.value.trim() : "";

@@ -564,7 +564,7 @@ def update_friend_profile(friend_id):
     cur.execute(
         """
         UPDATE friends 
-        SET favorite_driver = %s, favorite_team = %s, venmo_handle = %s, phone = %s
+        SET favorite_driver = %s, favorite_team = %s, venmo_handle = %s
         WHERE id = %s RETURNING *;
         """,
         (data.get("favorite_driver"), data.get("favorite_team"), data.get("venmo_handle"), friend_id)
