@@ -136,7 +136,7 @@ function buildDriverSelectOptions(selectedDriver) {
   let matched = false;
 
   const options = DRIVER_DISPLAY_NAMES.map(name => {
-    const car = INDY_DRIVER_CARS[name.toLowerCase()];
+    const car = INDY_CAR_DRIVERS[name.toLowerCase()];
     const label = car ? `#${car.num} — ${name} (${car.team})` : name;
     const isSelected = current.toLowerCase() === name.toLowerCase();
     if (isSelected) matched = true;
@@ -186,7 +186,7 @@ function buildTeamSelectOptions(selectedTeam) {
 function syncTeamFromDriver(driverName) {
   const teamSelect = document.getElementById("prof-team");
   if (!teamSelect || !driverName) return;
-  const car = INDY_DRIVER_CARS[driverName.trim().toLowerCase()];
+  const car = INDY_CAR_DRIVERS[driverName.trim().toLowerCase()];
   if (!car) return;
 
   const cleanTeam = car.team.replace(/\s*\(Indy 500\)/i, "").trim();
