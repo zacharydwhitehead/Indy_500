@@ -319,3 +319,10 @@ select, #exp-paid-by {
   z-index: 20;
   min-height: 44px; /* Apple HIG minimum mobile tap target */
 }
+
+.driver-car-img {
+  height: 36px;        /* Adjust to fit your badge or profile header */
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
