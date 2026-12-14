@@ -55,6 +55,13 @@ function getCarGraphicHtml(driverName, fallbackSvg = "") {
 
 
 const INDY_CAR_DRIVERS = {
+  "marco andretti":     { num: "98", team: "Andretti Global",        engine: "Honda", bg: "#1e3a8a", fg: "#ffffff", accent: "#ef4444", car_img: "" },
+  "jacob abel":         { num: "51", team: "Abel Motorsports",       engine: "Chevy", bg: "#dc2626", fg: "#ffffff", accent: "#0f172a", car_img: "" },
+  "ed carpenter":       { num: "33", team: "Ed Carpenter Racing",    engine: "Chevy", bg: "#0f172a", fg: "#f97316", accent: "#f97316", car_img: "" }, 
+  "takuma sato":        { num: "23", team: "Dreyer & Reinbold",      engine: "Honda", bg: "#dc2626", fg: "#ffffff", accent: "#facc15", car_img: "" },
+  "kyle larson":        { num: "17", team: "Arrow McLaren / Hendrick", engine: "Chevy", bg: "#1d4ed8", fg: "#ffffff", accent: "#ff6b00", car_img: "" },
+  "helio castroneves":  { num: "06", team: "Meyer Shank Racing",     engine: "Honda", bg: "#db2777", fg: "#ffffff", accent: "#0f172a", car_img: "" },
+  "hélio castroneves":  { num: "06", team: "Meyer Shank Racing",     engine: "Honda", bg: "#db2777", fg: "#ffffff", accent: "#0f172a", car_img: "" },
   "josef newgarden":    { num: "2",  team: "Team Penske",            engine: "Chevy", bg: "#dc2626", fg: "#ffffff", accent: "#f8fafc", car_img: "indy500_cars_uniform/02_josef_newgarden.png" },
   "scott mclaughlin":   { num: "3",  team: "Team Penske",            engine: "Chevy", bg: "#facc15", fg: "#0f172a", accent: "#dc2626", car_img: "indy500_cars_uniform/03_scott_mclaughlin.png" },
   "josh pierson":       { num: "4",  team: "A.J. Foyt Enterprises",  engine: "Chevy", bg: "#1e3a8a", fg: "#ffffff", accent: "#ef4444", car_img: "" },
@@ -74,18 +81,121 @@ const INDY_CAR_DRIVERS = {
   "nikita johnson":     { num: "19", team: "Dale Coyne Racing",      engine: "Honda", bg: "#1e293b", fg: "#facc15", accent: "#facc15", car_img: "" },
   "alexander rossi":    { num: "20", team: "Ed Carpenter Racing",    engine: "Chevy", bg: "#0284c7", fg: "#ffffff", accent: "#f97316", car_img: "indy500_cars_uniform/20_alexander_rossi.png" },
   "christian rasmussen":{ num: "21", team: "Ed Carpenter Racing",    engine: "Chevy", bg: "#f97316", fg: "#ffffff", accent: "#0284c7", car_img: "indy500_cars_uniform/21_christian_rasmussen.png" },
-  "colton herta":       { num: "22", team: "Team Penske (Indy 500)", engine: "Chevy", bg: "#facc15", fg: "#dc2626", accent: "#dc2626", car_img: "" },
+  "colton herta":       { num: "22", team: "Team Penske",            engine: "Chevy", bg: "#facc15", fg: "#dc2626", accent: "#dc2626", car_img: "" },
   "conor daly":         { num: "24", team: "Dreyer & Reinbold",      engine: "Honda", bg: "#1d4ed8", fg: "#ffffff", accent: "#f97316", car_img: "indy500_cars_uniform/23_conor_daly.png" },
   "will power":         { num: "26", team: "Andretti Global",        engine: "Honda", bg: "#facc15", fg: "#0f172a", accent: "#dc2626", car_img: "indy500_cars_uniform/26_will_power.png" },
   "kyle kirkwood":      { num: "27", team: "Andretti Global",        engine: "Honda", bg: "#db2777", fg: "#ffffff", accent: "#0f172a", car_img: "indy500_cars_uniform/27_kyle_kirkwood.png" },
   "marcus ericsson":    { num: "28", team: "Andretti Global",        engine: "Honda", bg: "#0284c7", fg: "#ffffff", accent: "#facc15", car_img: "indy500_cars_uniform/28_marcus_ericsson.png" },
-  "ryan hunter-reay":   { num: "31", team: "Arrow McLaren (Indy 500)",engine: "Chevy", bg: "#ff6b00", fg: "#ffffff", accent: "#0f172a", car_img: "indy500_cars_uniform/31_ryan_hunter_reay.png" },
+  "ryan hunter-reay":   { num: "31", team: "Arrow McLaren",          engine: "Chevy", bg: "#ff6b00", fg: "#ffffff", accent: "#0f172a", car_img: "indy500_cars_uniform/31_ryan_hunter_reay.png" },
   "louis foster":       { num: "45", team: "Rahal Letterman Lanigan",engine: "Honda", bg: "#0f172a", fg: "#38bdf8", accent: "#38bdf8", car_img: "indy500_cars_uniform/45_louis_foster.png" },
   "marcus armstrong":   { num: "60", team: "Meyer Shank Racing",     engine: "Honda", bg: "#db2777", fg: "#ffffff", accent: "#0f172a", car_img: "indy500_cars_uniform/66_marcus_armstrong.png" },
   "mick schumacher":    { num: "66", team: "Meyer Shank Racing",     engine: "Honda", bg: "#e11d48", fg: "#ffffff", accent: "#f8fafc", car_img: "indy500_cars_uniform/47_mick_schumacher.png" },
   "rinus veekay":       { num: "76", team: "Juncos Hollinger Racing",engine: "Chevy", bg: "#16a34a", fg: "#ffffff", accent: "#f8fafc", car_img: "indy500_cars_uniform/76_rinus_veekay.png" },
   "nolan siegel":       { num: "77", team: "Juncos Hollinger Racing",engine: "Chevy", bg: "#16a34a", fg: "#0f172a", accent: "#facc15", car_img: "indy500_cars_uniform/77_sting_ray_robb.png" }
 };
+
+const DRIVER_DISPLAY_NAMES = [
+  "Alex Dunne",
+  "Álex Palou",
+  "Alexander Rossi",
+  "Christian Lundgaard",
+  "Christian Rasmussen",
+  "Colton Herta",
+  "Conor Daly",
+  "David Malukas",
+  "Dennis Hauger",
+  "Ed Carpenter",
+  "Felix Rosenqvist",
+  "Graham Rahal",
+  "Hélio Castroneves",
+  "Jacob Abel",
+  "Josef Newgarden",
+  "Josh Pierson",
+  "Kyffin Simpson",
+  "Kyle Kirkwood",
+  "Kyle Larson",
+  "Louis Foster",
+  "Marco Andretti",
+  "Marcus Armstrong",
+  "Marcus Ericsson",
+  "Mick Schumacher",
+  "Nikita Johnson",
+  "Nolan Siegel",
+  "Pato O'Ward",
+  "Rinus VeeKay",
+  "Ryan Hunter-Reay",
+  "Santino Ferrucci",
+  "Scott Dixon",
+  "Scott McLaughlin",
+  "Takuma Sato",
+  "Will Power"
+];
+
+function buildDriverSelectOptions(selectedDriver) {
+  const current = (selectedDriver || "").trim();
+  let matched = false;
+
+  const options = DRIVER_DISPLAY_NAMES.map(name => {
+    const car = INDY_DRIVER_CARS[name.toLowerCase()];
+    const label = car ? `#${car.num} — ${name} (${car.team})` : name;
+    const isSelected = current.toLowerCase() === name.toLowerCase();
+    if (isSelected) matched = true;
+    return `<option value="${name}" ${isSelected ? "selected" : ""}>${label}</option>`;
+  });
+
+  // Preserve an existing custom driver value if not in the preset list
+  if (current && !matched) {
+    options.unshift(`<option value="${current}" selected>${current}</option>`);
+  }
+
+  return `<option value="">-- Select Favorite Driver --</option>` + options.join("");
+}
+
+function buildTeamSelectOptions(selectedTeam) {
+  const current = (selectedTeam || "").trim();
+  const teams = [
+    "Abel Motorsports",
+    "A.J. Foyt Enterprises",
+    "Andretti Global",
+    "Arrow McLaren",
+    "Chip Ganassi Racing",
+    "Dale Coyne Racing",
+    "Dreyer & Reinbold Racing",
+    "Ed Carpenter Racing",
+    "Juncos Hollinger Racing",
+    "Meyer Shank Racing",
+    "Rahal Letterman Lanigan Racing",
+    "Team Penske"
+  ];
+
+  let matched = false;
+  const options = teams.map(team => {
+    const isSelected = current.toLowerCase() === team.toLowerCase();
+    if (isSelected) matched = true;
+    return `<option value="${team}" ${isSelected ? "selected" : ""}>${team}</option>`;
+  });
+
+  // Preserve an existing custom team value if not in the preset list
+  if (current && !matched) {
+    options.unshift(`<option value="${current}" selected>${current}</option>`);
+  }
+
+  return `<option value="">-- Select Favorite Team --</option>` + options.join("");
+}
+
+function syncTeamFromDriver(driverName) {
+  const teamSelect = document.getElementById("prof-team");
+  if (!teamSelect || !driverName) return;
+  const car = INDY_DRIVER_CARS[driverName.trim().toLowerCase()];
+  if (!car) return;
+
+  const cleanTeam = car.team.replace(/\s*\(Indy 500\)/i, "").trim();
+  const match = Array.from(teamSelect.options).find(opt =>
+    opt.value.toLowerCase().includes(cleanTeam.toLowerCase()) ||
+    cleanTeam.toLowerCase().includes(opt.value.toLowerCase())
+  );
+  if (match) teamSelect.value = match.value;
+}
 
 function renderIndyCarSVG(car) {
   return `
@@ -1169,32 +1279,18 @@ function openCrewProfile(friendId) {
       <div class="card" id="prof-edit-card" style="display: none;">
         <h3>✏️ Edit ${person.name === currentUser ? "My" : person.name + "'s"} Profile</h3>
         <label style="font-size:0.75rem; color:#94a3b8;">Favorite Driver</label>
-        <input type="text" id="prof-driver" list="indy-drivers-list" value="${person.favorite_driver || ""}" placeholder="e.g., Josef Newgarden">
-        <datalist id="indy-drivers-list">
-            <option value="Alex Palou">
-            <option value="Josef Newgarden">
-            <option value="Pato O'Ward">
-            <option value="Scott Dixon">
-            <option value="Scott McLaughlin">
-            <option value="Kyle Kirkwood">
-            <option value="Will Power">
-            <option value="Colton Herta">
-            <option value="Marcus Ericsson">
-            <option value="Christian Lundgaard">
-            <option value="Felix Rosenqvist">
-            <option value="Alexander Rossi">
-            <option value="Graham Rahal">
-            <option value="Conor Daly">
-            <option value="David Malukas">
-            <option value="Santino Ferrucci">
-            <option value="Rinus VeeKay">
-            <option value="Mick Schumacher">
-            <option value="Dennis Hauger">
-        </datalist>
+        <select id="prof-driver" onchange="syncTeamFromDriver(this.value)">
+          ${buildDriverSelectOptions(person.favorite_driver)}
+        </select>
+
         <label style="font-size:0.75rem; color:#94a3b8;">Favorite Team</label>
-        <input type="text" id="prof-team" value="${person.favorite_team || ""}" placeholder="e.g., Team Penske">
+        <select id="prof-team">
+          ${buildTeamSelectOptions(person.favorite_team)}
+        </select>
+
         <label style="font-size:0.75rem; color:#94a3b8;">Venmo Handle (no @)</label>
         <input type="text" id="prof-venmo" value="${person.venmo_handle || ""}" placeholder="e.g., Zach-Whitehead">
+        
         <button type="button" onclick="saveCrewProfile(${person.id})">Save Profile</button>
         <button type="button" onclick="toggleProfileEdit(false)" style="background:#334155;">Cancel</button>
       </div>
