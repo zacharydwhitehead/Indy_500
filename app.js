@@ -244,7 +244,7 @@ function getDriverCarBadge(driverName) {
   }
 
   const carVisual = car.car_img
-    ? `<img src="${car.car_img}" alt="#${car.num} ${driverName}" style="width:100%; max-height:110px; object-fit:contain; border-radius:6px; margin-top:8px;" onerror="this.outerHTML=\`${renderIndyCarSVG(car).replace(/"/g, "&quot;")}\`">`
+    ? `<img src="${car.car_img}" alt="#${car.num} ${driverName}" style="display:block; margin:0 auto; width:100%; max-width:260px; max-height:110px; object-fit:contain; object-position:center; border-radius:6px;" onerror="this.outerHTML=\`${renderIndyCarSVG(car).replace(/"/g, "&quot;")}\`">`
     : renderIndyCarSVG(car);
 
   return `
